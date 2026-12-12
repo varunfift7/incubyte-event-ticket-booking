@@ -1,8 +1,8 @@
 # Architecture — Event Ticket Booking System
 
 A high-level view of how the React frontend, FastAPI backend, PostgreSQL database, and
-JWT authentication fit together. Phase 2 implements the authentication, user, and migration
-sections; the event, booking, and frontend sections describe the target design for later
+JWT authentication fit together. Phases 2 and 3 implement authentication, users, events,
+and migrations; the booking and frontend sections describe the target design for later
 phases.
 
 ---
@@ -257,8 +257,8 @@ message rather than offering a misleading "success".
 
 ## 5. Data model
 
-The `users` table and its Alembic migration are implemented (Phase 2). The `events` and
-`bookings` tables are planned for later phases.
+The `users` and `events` tables and their Alembic migrations are implemented (Phases 2
+and 3). The `bookings` table is planned for a later phase.
 
 ```mermaid
 erDiagram
@@ -303,17 +303,22 @@ erDiagram
 **Schema management**
 
 Alembic owns the schema. `0001_create_users` creates the `user_role` enum and the `users`
-table; there is no `create_all` call in application code. Tests apply the migration chain to
-the dedicated test database, so the migration itself is exercised rather than bypassed.
+table; `0002_create_events` creates the `events` table, its check constraints, and its
+listing/search indexes. There is no `create_all` call in application code. Tests apply the
+migration chain to the dedicated test database, so the migration itself is exercised rather
+than bypassed.
 
 **Integrity rules enforced by the database**
 
 - Unique index on normalized event code and user email.
-- `available_seats >= 0` and `ticket_count >= 1`.
+- `events.ticket_price >= 0`, `events.available_seats >= 0`, and
+  `bookings.ticket_count >= 1`.
 - Foreign keys from bookings to users and events; `bookings.event_id` is
   `ON DELETE RESTRICT` so booking history cannot be silently deleted with an event.
 - Indexes on `events.starts_at`, `events.category`, and booking foreign keys to keep
   listing and filtering predictable.
+- Upcoming listing and search compare against one server-side UTC "now" and exclude past
+  events.
 
 ---
 

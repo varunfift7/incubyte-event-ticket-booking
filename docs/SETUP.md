@@ -100,8 +100,8 @@ Both should report `event_booking_app` and the matching database name.
 - `event_booking` is the development database. Migrations and manual checks use it.
 - `event_booking_test` is reserved for pytest. Tests must never point at the development
   database.
-- Alembic applies the `users` migration to the test database before the integration tests
-  run. Schema changes are never applied with `create_all`.
+- Alembic applies the `users` and `events` migrations to the test database before the
+  integration tests run. Schema changes are never applied with `create_all`.
 
 ---
 
@@ -165,19 +165,19 @@ alembic upgrade head
 alembic current
 ```
 
-`alembic current` should report revision `0001_create_users`. The development database is
+`alembic current` should report revision `0002_create_events`. The development database is
 not modified automatically when the app starts; run migrations explicitly after pulling
 schema changes. The test fixture applies the same migrations to `event_booking_test`.
 
-To inspect or roll back the first migration during development only:
+To inspect or roll back the migration chain during development only:
 
 ```bat
 alembic downgrade base
 alembic upgrade head
 ```
 
-`downgrade base` drops the `users` table and its enum type. Never run it against data you
-need to keep.
+`downgrade base` drops the `events` and `users` tables plus the user-role enum type. Never
+run it against data you need to keep.
 
 ### 5.2 Start the server
 
@@ -237,6 +237,40 @@ Use the token on protected endpoints with
 `-H "Authorization: Bearer <access_token>"`. Tokens expire after 30 minutes; there is no
 refresh token, so logging in again is required.
 
+### 5.5 Exercise event management
+
+Event creation, update, and deletion require an admin token. Listing and search are public.
+Use a future UTC timestamp for `starts_at`; blank fields, negative values, past timestamps,
+and naive timestamps are rejected with `422`.
+
+```bat
+rem Admin only
+curl.exe -i -X POST http://127.0.0.1:8000/api/events ^
+  -H "Content-Type: application/json" ^
+  -H "Authorization: Bearer <admin_access_token>" ^
+  -d "{\"code\":\"evt-100\",\"name\":\"Summer Music Night\",\"venue\":\"City Hall\",\"category\":\"Music\",\"starts_at\":\"2030-07-01T18:00:00Z\",\"ticket_price\":\"150.00\",\"available_seats\":100}"
+
+rem Public upcoming list, ordered by start time
+curl.exe -i http://127.0.0.1:8000/api/events
+
+rem Public search: q matches code, name, venue, or category
+curl.exe -i "http://127.0.0.1:8000/api/events/search?q=music&category=music"
+
+rem Admin only; the event id comes from the create response
+curl.exe -i -X PUT http://127.0.0.1:8000/api/events/<event_id> ^
+  -H "Content-Type: application/json" ^
+  -H "Authorization: Bearer <admin_access_token>" ^
+  -d "{\"ticket_price\":\"125.00\",\"available_seats\":80}"
+
+rem Admin only; returns 204 with an empty body
+curl.exe -i -X DELETE http://127.0.0.1:8000/api/events/<event_id> ^
+  -H "Authorization: Bearer <admin_access_token>"
+```
+
+`code` is normalized to uppercase and must be unique; duplicates return `409`. Event
+deletion does not yet reject events with booking history because the `bookings` table is
+introduced in a later phase.
+
 Verify the health endpoints in a second CMD window:
 
 ```bat
@@ -278,12 +312,15 @@ pytest -m integration
 
 rem Authentication and admin bootstrap tests specifically
 pytest tests/integration/test_auth_postgres.py tests/integration/test_admin_bootstrap.py
+
+rem Event schema, service, and PostgreSQL integration tests
+pytest tests/unit/test_event_schemas.py tests/unit/test_event_service.py tests/integration/test_events_postgres.py
 ```
 
 Integration behaviour:
 
 - The session fixture runs `alembic upgrade head` against `TEST_DATABASE_URL`, so the
-  `users` migration is exercised on a real PostgreSQL database.
+  `users` and `events` migrations are exercised on a real PostgreSQL database.
 - If `TEST_DATABASE_URL` is neither in the environment nor in `backend\.env`, the
   PostgreSQL tests are **skipped** with a clear reason.
 - If `TEST_DATABASE_URL` is set but PostgreSQL is unreachable, the tests **fail** rather
@@ -353,11 +390,13 @@ from settings representations and logs.
 - [ ] `python --version` inside `backend\.venv` reports 3.12.x
 - [ ] `backend\.env` exists with both database URLs and `JWT_SECRET_KEY`, and is **not**
       tracked by Git
-- [ ] `alembic upgrade head` reports revision `0001_create_users`
+- [ ] `alembic upgrade head` reports revision `0002_create_events`
 - [ ] `pytest -m "not integration"` is green
 - [ ] `pytest -m integration` is green against the real test database
 - [ ] Registration returns `201` without password fields; a duplicate returns `409`
 - [ ] Login returns a token; a wrong password returns `401`
 - [ ] A normal user receives `403` from an admin-only dependency
 - [ ] The one-time admin bootstrap creates exactly one `ADMIN` account
+- [ ] An admin can create/update/delete an event; a normal user receives `403`
+- [ ] The event list excludes past events and search matches event fields
 - [ ] `GET /health` and `GET /health/db` behave as described above

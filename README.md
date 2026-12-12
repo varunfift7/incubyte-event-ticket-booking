@@ -3,10 +3,10 @@
 A full-stack event ticket booking platform built as the technical assessment for the
 **Incubyte Software Craftsperson Apprenticeship** selection process.
 
-> **Project status: Phase 2 — authentication implemented, awaiting review.**
-> The backend foundation, Alembic migrations, the `users` table, registration, login,
-> JWT access tokens, and role-aware dependencies exist. Event and booking APIs and the
-> frontend do not exist yet.
+> **Project status: Phase 3 — event management implemented, awaiting review.**
+> The backend foundation, Alembic migrations, the `users` and `events` tables,
+> registration, login, JWT access tokens, role-aware dependencies, and public event
+> browsing/admin event CRUD exist. Booking APIs and the frontend do not exist yet.
 
 ---
 
@@ -80,18 +80,18 @@ No system software is installed by the assistant. Python dependencies are pinned
 
 ### Backend API
 
-Implemented in Phase 2:
+Implemented in Phases 2 and 3:
 
 - `POST /api/auth/register` — create a customer account
 - `POST /api/auth/login` — obtain a JWT access token
+- `POST /api/events` — create an event (admin only)
+- `GET /api/events` — list upcoming events
+- `GET /api/events/search` — search upcoming events by code, name, venue, or category
+- `PUT /api/events/:id` — update an event (admin only)
+- `DELETE /api/events/:id` — delete an event (admin only)
 
 Planned for later phases:
 
-- `POST /api/events` — create an event (admin only)
-- `GET /api/events` — list upcoming events
-- `GET /api/events/search` — search and filter events
-- `PUT /api/events/:id` — update an event (admin only)
-- `DELETE /api/events/:id` — delete an event (admin only; blocked with 409 when bookings exist)
 - `POST /api/events/:id/book` — book one or more tickets
 - `POST /api/events/:id/add-seats` — increase available seats (admin only)
 - `GET /api/bookings/me` — list the current user's bookings
@@ -263,20 +263,32 @@ Phases 1 and 2 provide a runnable backend foundation with authentication:
 - Alembic migrations create the `users` table; the app never calls `create_all`
 - A one-time `python -m app.cli.create_admin` command bootstraps an administrator from
   environment variables
+- `POST /api/events` creates an event with a normalized, case-insensitive unique code;
+  duplicate codes return `409`
+- `GET /api/events` returns only future events ordered by start time
+- `GET /api/events/search` searches code, name, venue, and category case-insensitively,
+  with optional category and venue filters, while excluding past events
+- `PUT /api/events/:id` applies validated partial updates; `DELETE /api/events/:id`
+  removes an event and returns `204`
+- Event mutations require an authenticated `ADMIN`; public listing and search remain open
 - Environment-based settings via Pydantic Settings, with clear startup errors that do not
   expose credential values
 - SQLAlchemy engine created from `DATABASE_URL` and disposed on shutdown
 
-Event and booking models, their APIs, and the frontend do not exist yet.
+Booking models, their APIs, and the frontend do not exist yet. The booking-history
+protection for event deletion (BR-16) will be added with the `bookings` table.
 
 Exact Windows CMD setup, migration, admin bootstrap, run commands, and test commands are in
 [`docs/SETUP.md`](docs/SETUP.md).
 
-**Current verified test state (Phase 2):** 38 tests pass against the real PostgreSQL 19
-instance on port 5433 — 21 unit tests and 17 integration tests. Password hashing, JWT
-validity/expiry/tampering, duplicate email, invalid payloads, wrong credentials, database
-role reload, admin enforcement, and the migration itself are covered. No test is skipped
-and none uses SQLite or a mocked database.
+**Current verified test state (Phase 3):** 85 tests pass against the real PostgreSQL 19
+instance on port 5433 — 39 unit tests and 46 integration tests. Authentication coverage
+includes password hashing, JWT validity/expiry/tampering, duplicate email, invalid
+payloads, wrong credentials, database role reload, and admin enforcement. Event coverage
+includes schema validation, the migration, admin-only mutations, duplicate codes,
+case-insensitive search, wildcard escaping, upcoming-only filtering, partial updates,
+not-found handling, and public browsing. No test is skipped and none uses SQLite or a
+mocked database.
 
 No screenshots or test reports exist yet. They are produced from real runs in later phases
 and finalized in Phase 12.

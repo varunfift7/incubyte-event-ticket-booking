@@ -4,7 +4,7 @@ This document is the working plan for the Incubyte Software Craftsperson Apprent
 technical assessment. It defines scope, architecture, phases, rules, and testing strategy
 so that each implementation phase has an explicit, reviewable target.
 
-> **Current status: Phase 2 authentication implemented, awaiting review.** Later phases
+> **Current status: Phase 3 event management implemented, awaiting review.** Later phases
 > require review and explicit approval before implementation.
 
 ---
@@ -219,26 +219,32 @@ one or more reviewed commits. Later-phase work is not pulled forward.
   awaiting review.** Real-PostgreSQL tests cover registration, hashing, duplicate email,
   login, token validation and expiry, database role reload, and admin enforcement.
 
-### Phase 3 — Event creation and listing
+### Phase 3 — Event management (implemented, awaiting review)
 
-- **Objective:** Admins can create events; anyone can list upcoming events.
-- **Scope:** `events` table migration, Pydantic schemas, case-insensitive unique event
-  code, create endpoint, upcoming list ordered by start time, timestamps in UTC.
+- **Objective:** Admins can manage events; anyone can discover upcoming events.
+- **Scope:** `events` table migration, Pydantic create/update/response schemas,
+  case-insensitive unique event code, admin-only create/update/delete, public upcoming
+  listing ordered by start time, and public search by code/name/venue/category with
+  optional category and venue filters.
 - **Tests first:** Duplicate event code (including case/whitespace variants), invalid
-  price/seats/past date on creation, admin-only creation, upcoming-only listing.
-- **Exit criteria:** BR-01, BR-13 covered; unique constraint enforced in both service and DB.
+  price/seats/past date, admin-only mutations, partial updates, not-found handling,
+  upcoming-only listing, case-insensitive search, and SQL wildcard escaping.
+- **Exit criteria:** BR-01 and BR-13 covered; unique constraint enforced in both service
+  and database; search deterministic; all event endpoints pass against PostgreSQL.
+  **Met and awaiting review.**
+- **Deferred:** BR-16 (delete rejected when any booking exists) needs the `bookings`
+  table from Phase 5; until then deletion succeeds only when no bookings reference the
+  event.
 
-### Phase 4 — Event search, filtering, update, and delete
+### Phase 4 — Event filtering refinements (planned)
 
-- **Objective:** Complete event discovery and admin lifecycle management.
-- **Scope:** Search by name/venue/code, filter by category, date range, and price range,
-  sorting, update endpoint, delete endpoint that **rejects with 409 when any booking
-  exists** (BR-16).
-- **Tests first:** Filter combinations, empty results, invalid ranges, partial updates,
-  not-found handling, admin-only mutations, delete blocked by confirmed and by cancelled
-  bookings, and successful delete when no bookings exist.
-- **Exit criteria:** Search behaviour documented and deterministic; mutation authorization
-  proven; deletion preserves booking history.
+- **Objective:** Extend discovery beyond the Phase 3 search surface.
+- **Scope:** Date-range and price-range filters, additional sorting, and a pagination
+  evaluation for larger result sets.
+- **Tests first:** Filter combinations, empty results, invalid ranges, and deterministic
+  ordering.
+- **Exit criteria:** Search behaviour documented and deterministic without changing the
+  existing event contract.
 
 ### Phase 5 — Booking creation and concurrency safety
 
@@ -362,8 +368,10 @@ event is left untouched. This protects booking history and makes the frontend me
 unambiguous ("This event has bookings and cannot be deleted").
 
 Implemented so far: `GET /health` (liveness), `GET /health/db` (PostgreSQL readiness),
-`POST /api/auth/register`, and `POST /api/auth/login`. The remaining rows are planned for
-later phases.
+`POST /api/auth/register`, `POST /api/auth/login`, and all five event endpoints. Event
+deletion still lacks the booking-history `409` guard (BR-16), which is scheduled with the
+`bookings` table in Phase 5. Booking and seat-addition rows remain planned for later
+phases.
 
 ---
 
@@ -384,7 +392,7 @@ later phases.
 
 ---
 
-## 7. Database entities (to be implemented in later phases)
+## 7. Database entities (users and events implemented; bookings later)
 
 ### users
 
@@ -566,7 +574,7 @@ Observed on the development machine during Phase 0; updated during Phases 1 and 
 | D-09 | Token storage | `localStorage` for simplicity, documented as an XSS trade-off; access token only | Phase 8 |
 | D-10 | API client | Axios, with a thin wrapper rather than ad-hoc fetch calls | Phase 8 |
 
-Phase 2 is not blocked by the remaining items; they are needed only by the phases shown.
+Phases 2 and 3 are not blocked by the remaining items; they are needed only by the phases shown.
 
 ---
 
