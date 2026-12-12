@@ -199,6 +199,7 @@ def test_create_event_rejects_duplicate_code_case_insensitively(
         {"ticket_price": "-0.01"},
         {"available_seats": -1},
         {"available_seats": 1.5},
+        {"available_seats": 2_147_483_648},
         {"starts_at": (datetime.now(UTC) - timedelta(days=1)).isoformat()},
         {"starts_at": (datetime.now() + timedelta(days=7)).isoformat()},
         {"name": "   "},

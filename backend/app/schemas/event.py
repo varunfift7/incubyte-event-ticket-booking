@@ -3,6 +3,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+MAX_AVAILABLE_SEATS = 2_147_483_647
+
 
 def _strip_required(value: str, field_name: str) -> str:
     stripped = value.strip()
@@ -33,7 +35,7 @@ class EventCreate(BaseModel):
     category: str = Field(min_length=1, max_length=100)
     starts_at: datetime
     ticket_price: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
-    available_seats: int = Field(ge=0)
+    available_seats: int = Field(ge=0, le=MAX_AVAILABLE_SEATS)
 
     @field_validator("code")
     @classmethod
@@ -60,7 +62,7 @@ class EventUpdate(BaseModel):
     category: str | None = Field(default=None, min_length=1, max_length=100)
     starts_at: datetime | None = None
     ticket_price: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
-    available_seats: int | None = Field(default=None, ge=0)
+    available_seats: int | None = Field(default=None, ge=0, le=MAX_AVAILABLE_SEATS)
 
     @field_validator("code")
     @classmethod

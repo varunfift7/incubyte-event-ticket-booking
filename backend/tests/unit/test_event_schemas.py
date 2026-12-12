@@ -53,6 +53,7 @@ def test_event_create_accepts_zero_price_and_zero_seats() -> None:
         ("ticket_price", "1.999"),
         ("available_seats", -1),
         ("available_seats", 1.5),
+        ("available_seats", 2_147_483_648),
     ],
 )
 def test_event_create_rejects_invalid_fields(field: str, value: object) -> None:
