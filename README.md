@@ -287,6 +287,68 @@ The full proposed structure is documented in
 
 ---
 
+## Local setup and running
+
+Full PostgreSQL setup and Windows troubleshooting live in [`docs/SETUP.md`](docs/SETUP.md). Quick-start commands for local development:
+
+### 1. Backend (`FastAPI + PostgreSQL`)
+
+```bat
+cd /d C:\Users\varun57\incubyte-event-ticket-booking\backend
+py -3.12 -m venv .venv
+.venv\Scripts\activate.bat
+pip install -r requirements-dev.txt
+copy .env.example .env
+```
+
+Edit `backend/.env` with your PostgreSQL `DATABASE_URL`, `TEST_DATABASE_URL`, and a 32+ character `JWT_SECRET_KEY`, then run migrations, seed sample events, and start Uvicorn:
+
+```bat
+alembic upgrade head
+python -m app.cli.seed_events
+uvicorn app.main:create_app --factory --reload --host 127.0.0.1 --port 8000
+```
+
+Create an admin account once (optional for `/admin` access):
+
+```bat
+set "ADMIN_EMAIL=admin@example.com"
+set "ADMIN_PASSWORD=REPLACE_WITH_STRONG_PASSWORD"
+set "ADMIN_FULL_NAME=Assessment Admin"
+python -m app.cli.create_admin
+```
+
+### 2. Frontend (`React + Vite + Tailwind CSS`)
+
+```bat
+cd /d C:\Users\varun57\incubyte-event-ticket-booking\frontend
+copy .env.example .env
+npm install
+npm run dev -- --host 127.0.0.1 --port 5173
+```
+
+Open **<http://localhost:5173>** in your browser (API docs at **<http://127.0.0.1:8000/docs>**).
+
+---
+
+## Test report
+
+Full command logs and details are recorded in [`docs/TESTING.md`](docs/TESTING.md).
+
+| Check | Command | Verified Result |
+| --- | --- | --- |
+| Backend suite (unit + real PostgreSQL 19) | `.venv\Scripts\python.exe -m pytest` | **128 passed**, 1 non-blocking Starlette/`httpx` warning |
+| Backend lint & formatting | `.venv\Scripts\python.exe -m ruff check .` & `ruff format --check .` | **All checks passed**, 53 files formatted |
+| Frontend suite (Vitest + RTL) | `npm test` | **8 files, 38 tests passed** |
+| Frontend production build | `npm run build` | **2,752 modules transformed**, built cleanly |
+
+One non-blocking warning remains: Starlette reports that using `httpx` with
+`starlette.testclient` is deprecated in favour of `httpx2`. No test is skipped, and none
+uses SQLite or a mocked database. Frontend component tests mock the API modules at the
+network boundary, while the backend integration suite uses real HTTP and PostgreSQL.
+
+---
+
 ## Setup status
 
 The complete application is runnable:
@@ -314,25 +376,20 @@ The complete application is runnable:
 - The React SPA covers login, registration, event discovery, booking, booking history,
   cancellation, and admin event/seat management
 
-Exact Windows CMD setup, migration, admin bootstrap, backend and frontend run commands, and
-test commands are in [`docs/SETUP.md`](docs/SETUP.md).
+---
 
-**Current verified test state:** 128 backend tests pass against the real PostgreSQL 19
-instance on port 5433, and 38 frontend tests pass under Vitest. The backend suite contains
-unit tests for schemas, security, and service rules plus integration tests for routing,
-authorization, persistence, migrations, ownership, deletion protection, search filters,
-admin event metrics, and a real two-thread last-seat race. The frontend suite covers login
-and registration validation, role-based navigation and protected routes, event rendering and
-filtering (including venue and range validation), booking stepper, cancellation modal, and
-admin create/edit/delete/add-seats flows.
+## Screenshots
 
-The production frontend build succeeds (`vite build`). See [`docs/TESTING.md`](docs/TESTING.md)
-for the exact runs.
+### Events Landing & Live Countdown
+![Events Landing Page](docs/screenshots/01-events-landing.png)
 
-One non-blocking warning remains: Starlette reports that using `httpx` with
-`starlette.testclient` is deprecated in favour of `httpx2`. No test is skipped, and none
-uses SQLite or a mocked database. Frontend component tests mock the API modules, while the
-backend integration suite and the live smoke test use real HTTP and PostgreSQL.
+### Categories & Interactive Nearby Venue Map
+![Categories and Nearby Venue Map](docs/screenshots/02-events-map-categories.png)
 
-Screenshots and deployment artifacts do not exist. Neither was produced for this
-submission; no claim is made that they were.
+### Event Details, Interactive Booking Slots & Payment Options
+![Event Detail Booking Slots and Payment Options](docs/screenshots/03-event-detail-booking.png)
+
+### My Bookings & Digital Ticket Pass
+![My Bookings and Digital Pass](docs/screenshots/04-my-bookings-pass.png)
+
+No live cloud deployment was performed for this submission.
