@@ -4,8 +4,8 @@ This document is the working plan for the Incubyte Software Craftsperson Apprent
 technical assessment. It defines scope, architecture, phases, rules, and testing strategy
 so that each implementation phase has an explicit, reviewable target.
 
-> **Current status: Phase 3 event management implemented, awaiting review.** Later phases
-> require review and explicit approval before implementation.
+> **Current status: all implementation phases complete; verification and documentation
+> finished.** Nothing has been pushed, and no screenshots or deployment were produced.
 
 ---
 
@@ -148,7 +148,7 @@ incubyte-event-ticket-booking/
 │   │   ├── pages/                  # route-level pages
 │   │   ├── hooks/                  # shared hooks
 │   │   ├── utils/                  # formatting, validation helpers
-│   │   └── test/                   # test setup, MSW handlers, helpers
+│   │   └── test/                   # test setup and fixtures
 │   ├── index.html
 │   ├── package.json
 │   ├── vite.config.js
@@ -157,7 +157,7 @@ incubyte-event-ticket-booking/
 │   ├── PROJECT_PLAN.md
 │   ├── ARCHITECTURE.md
 │   ├── SETUP.md                    # native PostgreSQL + Python 3.12 setup
-│   ├── screenshots/                # final submission screenshots (Phase 12)
+│   ├── screenshots/                # optional; no screenshots were captured
 │   └── test-reports/               # generated JUnit/HTML reports (later phases)
 ├── prompts/
 │   ├── README.md
@@ -185,7 +185,7 @@ one or more reviewed commits. Later-phase work is not pulled forward.
   AI transcript policy.
 - **Exit criteria:** Files reviewed; repository contains no application code. **Met.**
 
-### Phase 1 — Backend foundation (implemented, awaiting review)
+### Phase 1 — Backend foundation (implemented)
 
 - **Objective:** A runnable, testable FastAPI skeleton backed by PostgreSQL.
 - **Prerequisites:** Native PostgreSQL on Windows, set up manually per
@@ -204,7 +204,7 @@ one or more reviewed commits. Later-phase work is not pulled forward.
 - **Deferred:** Alembic is moved to Phase 2 so the first migration creates a real table
   instead of an empty baseline.
 
-### Phase 2 — Users, registration, login, and roles (implemented, awaiting review)
+### Phase 2 — Users, registration, login, and roles (implemented)
 
 - **Objective:** Identity and authorization primitives.
 - **Scope:** Alembic initialisation and the `users` table migration, password hashing, JWT
@@ -215,11 +215,11 @@ one or more reviewed commits. Later-phase work is not pulled forward.
   and expiry, role enforcement, password never returned or logged. Migration tests apply
   Alembic to a clean test database.
 - **Exit criteria:** Admin and customer tokens behave correctly; admin-only dependency
-  rejects normal users; the `users` migration applies cleanly to PostgreSQL. **Met and
-  awaiting review.** Real-PostgreSQL tests cover registration, hashing, duplicate email,
+  rejects normal users; the `users` migration applies cleanly to PostgreSQL. **Met.**
+  Real-PostgreSQL tests cover registration, hashing, duplicate email,
   login, token validation and expiry, database role reload, and admin enforcement.
 
-### Phase 3 — Event management (implemented, awaiting review)
+### Phase 3 — Event management (implemented)
 
 - **Objective:** Admins can manage events; anyone can discover upcoming events.
 - **Scope:** `events` table migration, Pydantic create/update/response schemas,
@@ -231,22 +231,21 @@ one or more reviewed commits. Later-phase work is not pulled forward.
   upcoming-only listing, case-insensitive search, and SQL wildcard escaping.
 - **Exit criteria:** BR-01 and BR-13 covered; unique constraint enforced in both service
   and database; search deterministic; all event endpoints pass against PostgreSQL.
-  **Met and awaiting review.**
-- **Deferred:** BR-16 (delete rejected when any booking exists) needs the `bookings`
-  table from Phase 5; until then deletion succeeds only when no bookings reference the
-  event.
+  **Met.**
+- **Deferred:** BR-16 (delete rejected when any booking exists) was completed with the
+  `bookings` table in Phase 5.
 
-### Phase 4 — Event filtering refinements (planned)
+### Phase 4 — Event filtering refinements (implemented)
 
 - **Objective:** Extend discovery beyond the Phase 3 search surface.
-- **Scope:** Date-range and price-range filters, additional sorting, and a pagination
-  evaluation for larger result sets.
+- **Scope:** Date-range and price-range filters, pagination, and deterministic ordering.
 - **Tests first:** Filter combinations, empty results, invalid ranges, and deterministic
   ordering.
-- **Exit criteria:** Search behaviour documented and deterministic without changing the
-  existing event contract.
+- **Exit criteria:** Search behaviour documented and deterministic without breaking the
+  existing event contract. **Met.** Results remain ordered by start time with an id
+  tie-breaker; additional sort modes were not added because no requirement demanded them.
 
-### Phase 5 — Booking creation and concurrency safety
+### Phase 5 — Booking creation and concurrency safety (implemented)
 
 - **Objective:** Correct, race-free ticket booking.
 - **Scope:** `bookings` table migration, booking transaction with row locking, price
@@ -254,8 +253,9 @@ one or more reviewed commits. Later-phase work is not pulled forward.
 - **Tests first:** BR-02 through BR-07, sold-out boundaries, price snapshot after event
   price change, concurrent last-seat race, no seat change on failure.
 - **Exit criteria:** A real concurrent test proves no overbooking and no negative seats.
+  **Met:** two threads compete for the last seat; exactly one succeeds.
 
-### Phase 6 — Customer bookings and cancellation
+### Phase 6 — Customer bookings and cancellation (implemented)
 
 - **Objective:** Customers can view and cancel their own bookings.
 - **Scope:** `GET /api/bookings/me`, cancellation endpoint, ownership check, cancellation
@@ -264,9 +264,9 @@ one or more reviewed commits. Later-phase work is not pulled forward.
   double cancel; cancelling after start; restoring seats only once; cancelling another
   user's booking returns 403 and leaves booking and seats unchanged.
 - **Exit criteria:** Cancellation is atomic and idempotent-by-rejection (second attempt
-  fails without side effects); non-owner attempts are proven to return 403.
+  fails without side effects); non-owner attempts are proven to return 403. **Met.**
 
-### Phase 7 — Admin seat addition and backend hardening
+### Phase 7 — Admin seat addition and backend hardening (implemented)
 
 - **Objective:** Finish the backend surface and close edge cases.
 - **Scope:** `POST /api/events/:id/add-seats`, response consistency, error envelope review,
@@ -274,9 +274,9 @@ one or more reviewed commits. Later-phase work is not pulled forward.
 - **Tests first:** BR-14, admin-only enforcement, not-found event, overflow sanity,
   boundary values (1 seat, very large counts).
 - **Exit criteria:** Every assessment endpoint implemented and covered; full backend suite
-  green against PostgreSQL.
+  green against PostgreSQL. **Met.**
 
-### Phase 8 — Frontend foundation and authentication UI
+### Phase 8 — Frontend foundation and authentication UI (implemented)
 
 - **Objective:** A working SPA shell with authentication.
 - **Scope:** Vite + React + Tailwind + React Router setup, API client with token handling,
@@ -287,7 +287,7 @@ one or more reviewed commits. Later-phase work is not pulled forward.
 - **Exit criteria:** Auth flows work against the real backend; frontend tests run in CI-style
   headless mode.
 
-### Phase 9 — Customer event dashboard and booking UI
+### Phase 9 — Customer event dashboard and booking UI (implemented)
 
 - **Objective:** Browse, filter, and book tickets.
 - **Scope:** Upcoming events grid, search/filter controls, event detail or booking panel,
@@ -296,7 +296,7 @@ one or more reviewed commits. Later-phase work is not pulled forward.
   sold-out disabled state, successful booking refresh, API error display.
 - **Exit criteria:** A customer can discover and book an event end to end.
 
-### Phase 10 — My Bookings and cancellation UI
+### Phase 10 — My Bookings and cancellation UI (implemented)
 
 - **Objective:** Customer booking management.
 - **Scope:** Booking list with status, cancellation action with confirmation, optimistic or
@@ -305,7 +305,7 @@ one or more reviewed commits. Later-phase work is not pulled forward.
   past-event cancellation disabled, empty state.
 - **Exit criteria:** BR-08 through BR-11 visible and enforced in the UI.
 
-### Phase 11 — Admin dashboard UI
+### Phase 11 — Admin dashboard UI (implemented)
 
 - **Objective:** Admin event and inventory management.
 - **Scope:** Event table, create/edit forms, delete confirmation, add-seats control, admin
@@ -314,15 +314,15 @@ one or more reviewed commits. Later-phase work is not pulled forward.
   edit prefill, delete confirmation, add-seats validation.
 - **Exit criteria:** All admin operations usable without direct API calls.
 
-### Phase 12 — QA, documentation, and submission
+### Phase 12 — QA, documentation, and submission (verification complete; screenshots not captured)
 
 - **Objective:** Submission-ready repository.
-- **Scope:** Full regression run, responsive/accessibility pass, screenshots, generated test
-  reports, README completion, AI usage section finalized, prompt exports verified,
-  assessment checklist.
+- **Scope:** Full regression run, responsive/accessibility review, test documentation,
+  README completion, AI usage section finalized, prompt exports verified, assessment
+  checklist.
 - **Tests first:** N/A; this phase is verification and documentation.
-- **Exit criteria:** Documented commands reproduce a green backend and frontend suite;
-  screenshots and reports committed; no secrets or untracked artifacts.
+- **Exit criteria:** Documented commands reproduce a green backend and frontend suite.
+  **Met.** Screenshots and deployment were not produced and are not claimed.
 
 ---
 
@@ -347,13 +347,15 @@ one or more reviewed commits. Later-phase work is not pulled forward.
 | --- | --- | --- | --- | --- |
 | POST | `/api/auth/register` | Public | 201 user (no password) | 409 duplicate email, 422 invalid payload |
 | POST | `/api/auth/login` | Public | 200 access token | 401 bad credentials |
+| GET | `/api/auth/me` | Authenticated | 200 current user | 401 |
 | POST | `/api/events` | Admin | 201 event | 403, 409 duplicate code, 422 |
-| GET | `/api/events` | Public | 200 upcoming events | — |
+| GET | `/api/events` | Public | 200 upcoming events (`limit`, `offset`) | 422 invalid pagination |
 | GET | `/api/events/search` | Public | 200 filtered events | 422 invalid filter |
+| GET | `/api/events/:id` | Public | 200 event | 404 |
 | PUT | `/api/events/:id` | Admin | 200 event | 403, 404, 409 duplicate code, 422 |
 | DELETE | `/api/events/:id` | Admin | 204 (no body) | 403, 404, 409 any booking exists |
 | POST | `/api/events/:id/book` | Customer | 201 booking | 409 sold out or started, 404, 422 |
-| POST | `/api/events/:id/add-seats` | Admin | 200 event | 403, 404, 422 |
+| POST | `/api/events/:id/add-seats` | Admin | 200 event | 403, 404, 409 overflow, 422 |
 | GET | `/api/bookings/me` | Customer | 200 own bookings | 401 |
 | POST | `/api/bookings/:id/cancel` | Owner | 200 booking | 403 non-owner, 404 missing, 409 already cancelled or started |
 
@@ -367,11 +369,11 @@ booking row references the event, whether that booking is `CONFIRMED` or `CANCEL
 event is left untouched. This protects booking history and makes the frontend message
 unambiguous ("This event has bookings and cannot be deleted").
 
-Implemented so far: `GET /health` (liveness), `GET /health/db` (PostgreSQL readiness),
-`POST /api/auth/register`, `POST /api/auth/login`, and all five event endpoints. Event
-deletion still lacks the booking-history `409` guard (BR-16), which is scheduled with the
-`bookings` table in Phase 5. Booking and seat-addition rows remain planned for later
-phases.
+Implemented: all endpoints in the table above. Event listing and search use `limit`
+(1–100) and `offset`; search adds `date_from`, `date_to`, `min_price`, and `max_price`,
+rejects inverted ranges with 422, and orders by start time with an id tie-breaker. Booking
+and cancellation run in transactions with row locks. Event deletion is guarded by booking
+history in both the service and the database (BR-16).
 
 ---
 
@@ -392,7 +394,7 @@ phases.
 
 ---
 
-## 7. Database entities (users and events implemented; bookings later)
+## 7. Database entities
 
 ### users
 
@@ -477,19 +479,21 @@ do not exist in this system, so mocks are rarely needed at all.
 ### 8.3 Frontend
 
 - **Component tests** with RTL: forms, validation messages, conditional rendering.
-- **Flow tests** with mocked HTTP (MSW preferred) at the API boundary, not by mocking
-  internal hooks.
-- **Error-path tests** are mandatory: 401 handling, server validation errors, network
-  failure, sold-out and past-event states.
+- **Flow tests** with the API endpoint modules mocked at the network boundary using
+  `vi.mock`; internal hooks and components are not mocked. MSW was considered but not used.
+- **Error-path tests** are mandatory: server validation errors, cancellation conflicts,
+  sold-out states, and empty results. The Axios 401 interceptor is implemented in the shared
+  client; route protection is tested through the guard.
 - **No snapshot-only tests** as a substitute for behavioural assertions.
 - **Manual checks** for responsive layout and keyboard navigation before submission.
 
 ### 8.4 Reporting
 
-- Backend: `pytest --junitxml=docs/test-reports/backend.xml` plus a readable summary.
-- Frontend: Vitest JUnit reporter and coverage summary.
-- Final report committed under `docs/test-reports/`, generated from real runs on the
-  submission commit.
+- Final results, commands, and known gaps are recorded in [`TESTING.md`](TESTING.md) from
+  real runs.
+- JUnit XML and coverage reports were **not** generated for this submission; no test report
+  files are claimed to exist.
+- Test counts in the README and `TESTING.md` come from the actual runs described there.
 
 ---
 
@@ -506,7 +510,7 @@ do not exist in this system, so mocks are rarely needed at all.
 | Timezone mistakes | Past events bookable or cancellation misjudged | Store UTC, compare server-side, test boundaries with fixed clocks |
 | Decimal handling | Price rounding errors | `Numeric(10,2)` + `Decimal` end to end; never float |
 | Token storage in browser | XSS exposure | Short-lived tokens, no sensitive data in payload, documented trade-off |
-| Tailwind v4 vs v3 configuration differences | Setup churn | Choose the current stable major in Phase 8 and document it |
+| Tailwind v4 vs v3 configuration differences | Setup churn | Tailwind 3.4 is used with the PostCSS plugin; the version is pinned in `frontend/package.json` |
 | Windows development environment | Path/script differences | Use cross-platform commands; document PowerShell variants |
 
 ### 9.2 Edge cases to cover explicitly
@@ -540,10 +544,10 @@ Observed on the development machine during Phase 0; updated during Phases 1 and 
 - The application and test databases now exist on the PostgreSQL 19 instance at port 5433.
   Credentials are supplied through `backend\.env`, which is excluded from Git; the
   real-PostgreSQL integration suite runs rather than being skipped or faked.
-- The Git repository has no commits and the configured remote has no branches, confirming
-  a fresh start.
-- **No commit has been created.** The developer will verify the system date and the first
-  commit date before committing.
+- The Git repository has local commits on `main` and the configured remote has no pushed
+  branches. Nothing has been pushed.
+- Commits were created in focused milestones after the relevant checks passed, each with the
+  AI co-author trailer.
 
 ---
 
@@ -561,20 +565,20 @@ Observed on the development machine during Phase 0; updated during Phases 1 and 
 | D-11 | Auth token lifetime | 30-minute access token, no refresh token; an expired token produces `401` and the client returns to login |
 | D-12 | JWT role claim vs DB lookup | The token carries only the user id subject; role and account state are reloaded from PostgreSQL on every authenticated request |
 | C-01 | AI transcripts | Requirement stays; developer exports the full conversation before submission; no fabricated or summarized transcript |
-| C-02 | First commit date | No commit made in Phase 0; developer verifies system date and commit date manually |
-| C-03 | Screenshots and reports | Deferred to the implementation/testing and Phase 12; no claim that they exist |
+| C-02 | First commit date | The first commit was created after the repository was received; commit history is local and unpushed |
+| C-03 | Screenshots and reports | Not produced for this submission; no screenshot or generated test-report file is claimed |
 
-### 10.2 Still awaiting approval
+### 10.2 Resolved during implementation
 
-| # | Decision | Recommendation | Needed by |
-| --- | --- | --- | --- |
-| D-01 | Frontend language | JavaScript (ES2022), as stated in the brief | Phase 8 |
-| D-07 | Zero-price events | Allow `ticket_price >= 0` so free events are possible; total price becomes 0 | Phase 3 |
-| D-08 | Seat capacity | No separate capacity field in scope; `add-seats` increases availability directly | Phase 3 |
-| D-09 | Token storage | `localStorage` for simplicity, documented as an XSS trade-off; access token only | Phase 8 |
-| D-10 | API client | Axios, with a thin wrapper rather than ad-hoc fetch calls | Phase 8 |
+| # | Decision | Resolution |
+| --- | --- | --- |
+| D-01 | Frontend language | JavaScript (ES2022) with Vite and React |
+| D-07 | Zero-price events | `ticket_price >= 0`; free events are allowed and the booking total is 0 |
+| D-08 | Seat capacity | No separate capacity field; `add-seats` increments `available_seats` under a row lock and rejects integer overflow |
+| D-09 | Token storage | `localStorage` with a 30-minute access token; documented XSS trade-off |
+| D-10 | API client | Axios with a shared instance, bearer injection, normalized errors, and centralized 401 handling |
 
-Phases 2 and 3 are not blocked by the remaining items; they are needed only by the phases shown.
+All assessment phases are now implemented; no decision is waiting on approval.
 
 ---
 
@@ -588,10 +592,11 @@ Phases 2 and 3 are not blocked by the remaining items; they are needed only by t
 - Responsive UI covers auth, events, booking, cancellation, and admin flows.
 - README explains setup, architecture, TDD approach, and AI usage, with a verified native
   PostgreSQL 16+ and Python 3.12 setup path.
-- Screenshots and generated test reports included in `docs/` only once they are produced by
-  real runs in the implementation/testing phases and Phase 12.
+- Screenshots and generated test reports are **not** included because they were not
+  produced; documented test results come from real runs recorded in
+  [`TESTING.md`](TESTING.md).
 - Complete unedited AI chat exports supplied by the developer in `prompts/`; no fabricated
   or summarized transcript.
-- Commit history reads as a coherent development story with AI co-author trailers, and the
-  first commit date is verified as after the assessment was received.
+- Commit history reads as a coherent development story with AI co-author trailers. Commits
+  are local; nothing has been pushed.
 - No secrets, local environment files, or generated dependencies committed.

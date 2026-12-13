@@ -1,9 +1,8 @@
 # Architecture — Event Ticket Booking System
 
 A high-level view of how the React frontend, FastAPI backend, PostgreSQL database, and
-JWT authentication fit together. Phases 2 and 3 implement authentication, users, events,
-and migrations; the booking and frontend sections describe the target design for later
-phases.
+JWT authentication fit together. Authentication, events, bookings, cancellation, seat
+management, search refinements, and the React SPA are all implemented.
 
 ---
 
@@ -167,8 +166,8 @@ sequenceDiagram
     participant A as Booking service
     participant DB as PostgreSQL
 
-    U->>A: POST /api/events/:id/book {ticket_count}
-    A->>A: Validate count >= 1 (whole number)
+    U->>A: POST /api/events/:id/book {tickets}
+    A->>A: Validate tickets as a positive whole number
     A->>DB: BEGIN
     A->>DB: SELECT event FOR UPDATE
     DB-->>A: Event row (locked)
@@ -211,7 +210,7 @@ sequenceDiagram
 
     U->>A: POST /api/bookings/:id/cancel
     A->>DB: BEGIN
-    A->>DB: SELECT booking FOR UPDATE, join event
+    A->>DB: SELECT booking FOR UPDATE
     alt booking not found
         A-->>U: 404
     else caller is not owner
@@ -221,6 +220,7 @@ sequenceDiagram
     else event already started
         A-->>U: 409
     else valid
+        A->>DB: SELECT event FOR UPDATE
         A->>DB: UPDATE booking SET status=CANCELLED, cancelled_at=now
         A->>DB: UPDATE event SET available_seats = available_seats + n
         A->>DB: COMMIT
@@ -253,12 +253,27 @@ Two layers enforce it:
 Only an event with zero booking rows can be deleted. The frontend shows the returned
 message rather than offering a misleading "success".
 
+### 4.5 Seat addition
+
+`POST /api/events/:id/add-seats` is admin-only. The service locks the event row, verifies
+that adding the requested seats cannot exceed PostgreSQL's signed 32-bit integer maximum,
+then increments and commits. A missing event returns 404; a non-admin returns 403; an
+overflow returns 409 with a clear message. The frontend exposes this as a per-event control
+on the admin dashboard and refreshes the row from the response.
+
+### 4.6 Reads and pagination
+
+`GET /api/events/:id` returns one event or 404. `GET /api/events` supports `limit` (1–100)
+and `offset`; `/api/events/search` supports the same pagination plus text, category, venue,
+`date_from`, `date_to`, `min_price`, and `max_price`. Inclusive bounds keep the contract
+predictable. Inverted date or price ranges return 422 rather than silently returning
+nothing.
+
 ---
 
 ## 5. Data model
 
-The `users` and `events` tables and their Alembic migrations are implemented (Phases 2
-and 3). The `bookings` table is planned for a later phase.
+The `users`, `events`, and `bookings` tables and their Alembic migrations are implemented.
 
 ```mermaid
 erDiagram
@@ -304,21 +319,25 @@ erDiagram
 
 Alembic owns the schema. `0001_create_users` creates the `user_role` enum and the `users`
 table; `0002_create_events` creates the `events` table, its check constraints, and its
-listing/search indexes. There is no `create_all` call in application code. Tests apply the
-migration chain to the dedicated test database, so the migration itself is exercised rather
-than bypassed.
+listing/search indexes; `0003_create_bookings` creates the `booking_status` enum and the
+`bookings` table with price snapshots and booking-history foreign keys. There is no
+`create_all` call in application code. Tests apply the migration chain to the dedicated test
+database, so the migration itself is exercised rather than bypassed.
 
 **Integrity rules enforced by the database**
 
 - Unique index on normalized event code and user email.
-- `events.ticket_price >= 0`, `events.available_seats >= 0`, and
-  `bookings.ticket_count >= 1`.
+- `events.ticket_price >= 0`, `events.available_seats >= 0`,
+  `bookings.ticket_count >= 1`, and non-negative booking prices.
+- The booking status and `cancelled_at` timestamp must agree: a confirmed booking has no
+  cancellation time; a cancelled booking has one.
 - Foreign keys from bookings to users and events; `bookings.event_id` is
   `ON DELETE RESTRICT` so booking history cannot be silently deleted with an event.
 - Indexes on `events.starts_at`, `events.category`, and booking foreign keys to keep
   listing and filtering predictable.
 - Upcoming listing and search compare against one server-side UTC "now" and exclude past
-  events.
+  events. Search applies text, category, venue, inclusive date bounds, inclusive price
+  bounds, and `limit`/`offset` pagination.
 
 ---
 
@@ -341,14 +360,20 @@ flowchart TD
     CLIENT --> BACKEND[FastAPI]
 ```
 
-- **Auth context** holds the token, current user, and login/logout actions.
-- **Axios client** injects the bearer token, normalizes errors, and redirects on 401.
-- **Route guards** block unauthenticated access to customer pages and non-admin access to
-  the admin area, while the server remains authoritative.
+- **Auth context** holds the token, current user, and login/register/logout actions. It
+  restores a stored session through `GET /api/auth/me` and listens for centralized 401
+  events.
+- **Axios client** injects the bearer token, normalizes API errors, and clears the token
+  when a request returns 401.
+- **Route guards** block unauthenticated access to `/bookings` and non-admin access to
+  `/admin`, while the server remains authoritative.
+- **Pages** cover login, registration, the event dashboard and filters, event detail and
+  booking, booking history and cancellation, and the admin event/seat dashboard.
 - **Feature folders** keep pages, reusable components, and endpoint modules close to their
   use rather than creating a deep generic abstraction.
-- **Data fetching** is deliberately simple: load on mount, refetch after mutations. A
-  caching library is unnecessary at this scale and is not introduced without a reason.
+- **Data fetching** is deliberately simple: load on mount, refetch after mutations, with
+  abortable requests and explicit loading, error, and empty states. A caching library is
+  unnecessary at this scale and is not introduced without a reason.
 
 ---
 
@@ -359,19 +384,20 @@ flowchart TD
 ```mermaid
 flowchart LR
     DEV[Developer browser] --> VITE[Vite dev server<br/>localhost:5173]
-    VITE -->|"/api proxy or base URL"| API[FastAPI + Uvicorn<br/>localhost:8000]
-    API --> DB[(PostgreSQL<br/>localhost:5432)]
-    TESTS[Pytest] --> TESTDB[(PostgreSQL test DB)]
+    VITE -->|"Axios base URL + CORS"| API[FastAPI + Uvicorn<br/>localhost:8000]
+    API --> DB[(PostgreSQL 19<br/>localhost:5433)]
+    TESTS[Pytest] --> TESTDB[(PostgreSQL test DB<br/>event_booking_test)]
 ```
 
-- Vite proxies `/api` to FastAPI during development to avoid CORS surprises; explicit CORS
-  configuration is still defined for direct calls.
+- The SPA calls the API through `VITE_API_BASE_URL` (default `http://localhost:8000`).
+  FastAPI's CORS middleware allows the comma-separated `CORS_ORIGINS` list, which defaults
+  to the local Vite origins. There is no development proxy; the CORS path is the same one a
+  separately hosted build would use.
 - Backend settings come from environment variables (`.env` locally, real environment
   variables in deployment). `.env` is never committed.
-- Development uses a **native PostgreSQL 16+ Windows service** on localhost (port 5432 or
-  5433) with separate `event_booking` and `event_booking_test` databases. Setup is manual
-  and documented in [`SETUP.md`](SETUP.md); the backend runs on an explicit **Python 3.12**
-  virtualenv.
+- Development uses a **native PostgreSQL 19 Windows service** on port 5433 with separate
+  `event_booking` and `event_booking_test` databases. Setup is manual and documented in
+  [`SETUP.md`](SETUP.md); the backend runs on an explicit **Python 3.12** virtualenv.
 - No Docker or in-memory database is part of the supported development path.
 
 ### Production (conceptual)
@@ -390,11 +416,11 @@ assumptions explicit.
 
 | Situation | Status |
 | --- | --- |
-| Malformed or invalid payload | 422 (FastAPI validation structure) |
+| Malformed or invalid payload (including invalid ticket/seat counts and inconsistent search ranges) | 422 (FastAPI validation structure or a `detail` message) |
 | Missing/invalid/expired token | 401 |
 | Authenticated but not allowed, including acting on another user's booking | 403 |
 | Resource not found | 404 |
-| Business conflict (duplicate code, sold out, already cancelled, event started, event has bookings) | 409 |
+| Business conflict (duplicate code, sold out, insufficient seats, event started, already cancelled, seat overflow, event has bookings) | 409 |
 
 Responses use a consistent `detail` message that the frontend can display directly.
 Validation errors keep field-level detail so forms can map messages back to inputs.

@@ -100,8 +100,8 @@ Both should report `event_booking_app` and the matching database name.
 - `event_booking` is the development database. Migrations and manual checks use it.
 - `event_booking_test` is reserved for pytest. Tests must never point at the development
   database.
-- Alembic applies the `users` and `events` migrations to the test database before the
-  integration tests run. Schema changes are never applied with `create_all`.
+- Alembic applies the `users`, `events`, and `bookings` migrations to the test database
+  before the integration tests run. Schema changes are never applied with `create_all`.
 
 ---
 
@@ -136,6 +136,7 @@ APP_ENV=development
 DATABASE_URL=postgresql+psycopg://event_booking_app:YOUR_PASSWORD@127.0.0.1:5433/event_booking
 TEST_DATABASE_URL=postgresql+psycopg://event_booking_app:YOUR_PASSWORD@127.0.0.1:5433/event_booking_test
 JWT_SECRET_KEY=PASTE_A_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
 Rules:
@@ -165,7 +166,7 @@ alembic upgrade head
 alembic current
 ```
 
-`alembic current` should report revision `0002_create_events`. The development database is
+`alembic current` should report revision `0003_create_bookings`. The development database is
 not modified automatically when the app starts; run migrations explicitly after pulling
 schema changes. The test fixture applies the same migrations to `event_booking_test`.
 
@@ -176,8 +177,8 @@ alembic downgrade base
 alembic upgrade head
 ```
 
-`downgrade base` drops the `events` and `users` tables plus the user-role enum type. Never
-run it against data you need to keep.
+`downgrade base` drops the `bookings`, `events`, and `users` tables plus the enum types.
+Never run it against data you need to keep.
 
 ### 5.2 Start the server
 
@@ -268,8 +269,38 @@ curl.exe -i -X DELETE http://127.0.0.1:8000/api/events/<event_id> ^
 ```
 
 `code` is normalized to uppercase and must be unique; duplicates return `409`. Event
-deletion does not yet reject events with booking history because the `bookings` table is
-introduced in a later phase.
+deletion returns `409` when any booking history references the event, whether the booking is
+confirmed or cancelled.
+
+Booking, cancellation, and seat addition use the same tokens:
+
+```bat
+rem Customer only; the booker is taken from the token
+curl.exe -i -X POST http://127.0.0.1:8000/api/events/<event_id>/book ^
+  -H "Content-Type: application/json" ^
+  -H "Authorization: Bearer <customer_access_token>" ^
+  -d "{\"tickets\":2}"
+
+rem Customer only; returns every booking owned by the caller, newest first
+curl.exe -i http://127.0.0.1:8000/api/bookings/me ^
+  -H "Authorization: Bearer <customer_access_token>"
+
+rem Customer only; restores seats exactly once
+curl.exe -i -X POST http://127.0.0.1:8000/api/bookings/<booking_id>/cancel ^
+  -H "Authorization: Bearer <customer_access_token>"
+
+rem Admin only; increases the available seat count
+curl.exe -i -X POST http://127.0.0.1:8000/api/events/<event_id>/add-seats ^
+  -H "Content-Type: application/json" ^
+  -H "Authorization: Bearer <admin_access_token>" ^
+  -d "{\"seats\":5}"
+```
+
+Expected booking failures: `404` for a missing event, `409` when the event has started,
+`409` when seats are insufficient, and `422` for a ticket count that is not a positive whole
+number. Cancelling another user's booking returns `403`; cancelling twice or after the event
+starts returns `409`. Event listing and search accept `limit` (1–100) and `offset`, plus
+`date_from`, `date_to`, `min_price`, and `max_price` on search.
 
 Verify the health endpoints in a second CMD window:
 
@@ -315,12 +346,18 @@ pytest tests/integration/test_auth_postgres.py tests/integration/test_admin_boot
 
 rem Event schema, service, and PostgreSQL integration tests
 pytest tests/unit/test_event_schemas.py tests/unit/test_event_service.py tests/integration/test_events_postgres.py
+
+rem Booking schemas, lifecycle, concurrency, cancellation, and inventory tests
+pytest tests/unit/test_booking_schemas.py tests/integration/test_bookings_postgres.py
 ```
+
+Expected result at the time of writing: **125 passed**, 1 non-blocking Starlette/`httpx`
+deprecation warning. The split is 63 non-integration tests and 62 integration tests.
 
 Integration behaviour:
 
 - The session fixture runs `alembic upgrade head` against `TEST_DATABASE_URL`, so the
-  `users` and `events` migrations are exercised on a real PostgreSQL database.
+  `users`, `events`, and `bookings` migrations are exercised on a real PostgreSQL database.
 - If `TEST_DATABASE_URL` is neither in the environment nor in `backend\.env`, the
   PostgreSQL tests are **skipped** with a clear reason.
 - If `TEST_DATABASE_URL` is set but PostgreSQL is unreachable, the tests **fail** rather
@@ -329,6 +366,7 @@ Integration behaviour:
   other and the test database is left clean.
 - The tests execute real SQL through Psycopg 3. They are never replaced with SQLite or
   mocks.
+- The last-seat concurrency test uses two real database sessions and threads.
 
 To override the URL for the current CMD session:
 
@@ -346,7 +384,42 @@ ruff format --check app tests migrations
 
 ---
 
-## 7. Configuration errors
+## 7. Run the frontend
+
+The frontend is a Vite React application in `frontend/`. Node.js 24 is installed on this
+machine; Vite 8 requires a modern Node release.
+
+```bat
+cd /d C:\Users\varun57\incubyte-event-ticket-booking\frontend
+copy .env.example .env
+npm install
+npm run dev -- --host 127.0.0.1 --port 5173
+```
+
+Open <http://127.0.0.1:5173>. The default `VITE_API_BASE_URL` points at
+<http://127.0.0.1:8000>, so start the backend first. The backend must allow the frontend
+origin; the default `CORS_ORIGINS` in `backend\.env.example` includes
+`http://localhost:5173` and `http://127.0.0.1:5173`. Add another origin to the
+comma-separated list if you use a different host or port.
+
+Frontend checks:
+
+```bat
+npm test
+npm run build
+npm audit --audit-level=low
+```
+
+Expected result at the time of writing: **26 tests passed** across 7 files, a successful
+production build, and **0 vulnerabilities**. The live API smoke test is documented in
+[`TESTING.md`](TESTING.md).
+
+An administrator account is required for `/admin`. Bootstrap one once from `backend` as
+described in section 5.3, then log in through the normal login page.
+
+---
+
+## 8. Configuration errors
 
 Startup fails fast when configuration is missing or wrong. Expected message shape:
 
@@ -364,7 +437,7 @@ from settings representations and logs.
 
 ---
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
@@ -379,10 +452,13 @@ from settings representations and logs.
 | Integration tests skipped | `TEST_DATABASE_URL` not configured | Add it to `backend\.env` or set it in the CMD session |
 | Integration tests fail to connect | URL set but server unreachable | Start PostgreSQL and verify credentials; the failure is intentional |
 | Admin bootstrap reports missing variables | `ADMIN_*` values not set in the CMD session | Set all three variables; they are read from the process environment, not from `.env` |
+| Frontend shows network errors | Backend not running or origin not allowed | Start Uvicorn on port 8000 and add the frontend origin to `CORS_ORIGINS` |
+| `npm run dev` cannot bind port 5173 | Another process is using the port | Stop it or pass `--port 5174` and add that origin to `CORS_ORIGINS` |
+| Login succeeds but protected pages redirect to login | Token expired or storage cleared | Log in again; tokens last 30 minutes |
 
 ---
 
-## 9. Verification checklist
+## 10. Verification checklist
 
 - [ ] `psql --version` works in the CMD session
 - [ ] `event_booking_app` can connect to `event_booking`
@@ -390,13 +466,20 @@ from settings representations and logs.
 - [ ] `python --version` inside `backend\.venv` reports 3.12.x
 - [ ] `backend\.env` exists with both database URLs and `JWT_SECRET_KEY`, and is **not**
       tracked by Git
-- [ ] `alembic upgrade head` reports revision `0002_create_events`
+- [ ] `alembic upgrade head` reports revision `0003_create_bookings`
 - [ ] `pytest -m "not integration"` is green
 - [ ] `pytest -m integration` is green against the real test database
 - [ ] Registration returns `201` without password fields; a duplicate returns `409`
 - [ ] Login returns a token; a wrong password returns `401`
 - [ ] A normal user receives `403` from an admin-only dependency
 - [ ] The one-time admin bootstrap creates exactly one `ADMIN` account
-- [ ] An admin can create/update/delete an event; a normal user receives `403`
-- [ ] The event list excludes past events and search matches event fields
+- [ ] An admin can create/update events, add seats, and delete events without bookings; a
+      normal user receives `403`
+- [ ] The event list excludes past events and search matches text, date, and price filters
+- [ ] A customer can book, list, and cancel a booking; seats are restored exactly once
+- [ ] Cancelling another user's booking returns `403`
+- [ ] Deleting an event with booking history returns `409`
+- [ ] `npm test` is green in `frontend`
+- [ ] `npm run build` succeeds in `frontend`
+- [ ] The frontend login and event pages load from the Vite dev server
 - [ ] `GET /health` and `GET /health/db` behave as described above
