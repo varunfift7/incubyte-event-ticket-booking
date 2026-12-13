@@ -49,7 +49,7 @@ describe("EventsPage", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
-  it("applies the search text and resets pagination", async () => {
+  it("applies the search text and venue filter and resets pagination", async () => {
     const user = userEvent.setup();
     searchEvents.mockResolvedValue([eventFixture()]);
 
@@ -58,13 +58,33 @@ describe("EventsPage", () => {
     vi.clearAllMocks();
 
     await user.type(screen.getByLabelText("Search"), "music");
+    await user.type(screen.getByLabelText("Venue"), "City Hall");
     await user.click(screen.getByRole("button", { name: "Apply filters" }));
 
     await waitFor(() =>
       expect(searchEvents).toHaveBeenCalledWith(
-        expect.objectContaining({ q: "music", offset: 0 }),
+        expect.objectContaining({ q: "music", venue: "City Hall", offset: 0 }),
         expect.anything(),
       ),
     );
+  });
+
+  it("validates inverted price ranges before calling the API", async () => {
+    const user = userEvent.setup();
+    searchEvents.mockResolvedValue([eventFixture()]);
+
+    renderWithAuth(<EventsPage />);
+    await screen.findByText("Summer Night");
+    vi.clearAllMocks();
+
+    await user.click(screen.getByRole("button", { name: /Date & price filters/i }));
+    await user.type(screen.getByLabelText("Min price"), "200");
+    await user.type(screen.getByLabelText("Max price"), "50");
+    await user.click(screen.getByRole("button", { name: "Apply filters" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Minimum price cannot exceed maximum price.",
+    );
+    expect(searchEvents).not.toHaveBeenCalled();
   });
 });

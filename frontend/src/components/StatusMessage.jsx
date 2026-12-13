@@ -1,16 +1,34 @@
+import { AlertCircle, CheckCircle2, Info } from "lucide-react";
+
 const TONES = {
-  error: "border-rose-200 bg-rose-50 text-rose-800",
-  success: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  info: "border-sky-200 bg-sky-50 text-sky-800",
+  error: {
+    container: "border-rose-200/90 bg-rose-50/90 text-rose-900",
+    iconColor: "text-rose-600",
+    Icon: AlertCircle,
+  },
+  success: {
+    container: "border-emerald-200/90 bg-emerald-50/90 text-emerald-900",
+    iconColor: "text-emerald-600",
+    Icon: CheckCircle2,
+  },
+  info: {
+    container: "border-indigo-200/80 bg-indigo-50/80 text-indigo-950",
+    iconColor: "text-brand-600",
+    Icon: Info,
+  },
 };
 
-export default function StatusMessage({ tone = "info", children }) {
+export default function StatusMessage({ tone = "info", children, className = "" }) {
+  const config = TONES[tone] ?? TONES.info;
+  const { Icon } = config;
+
   return (
     <div
-      className={`rounded-md border px-4 py-3 text-sm ${TONES[tone] ?? TONES.info}`}
+      className={`flex items-start gap-3 rounded-xl border px-4 py-3.5 text-sm leading-relaxed shadow-xs ${config.container} ${className}`}
       role={tone === "error" ? "alert" : "status"}
     >
-      {children}
+      <Icon aria-hidden="true" className={`mt-0.5 h-4 w-4 shrink-0 ${config.iconColor}`} />
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }

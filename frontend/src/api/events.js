@@ -24,6 +24,14 @@ export async function searchEvents(filters = {}, signal) {
   return data;
 }
 
+export async function listAdminEvents(params = {}, signal) {
+  const { data } = await api.get("/api/events/admin", {
+    params: cleanParams(params),
+    signal,
+  });
+  return data;
+}
+
 export async function getEvent(eventId, signal) {
   const { data } = await api.get(`/api/events/${eventId}`, { signal });
   return data;

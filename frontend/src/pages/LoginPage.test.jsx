@@ -11,6 +11,7 @@ function loginRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/events" element={<h1>Events home</h1>} />
+      <Route path="/admin" element={<h1>Admin console</h1>} />
     </Routes>
   );
 }
@@ -28,7 +29,7 @@ describe("LoginPage", () => {
     expect(authValue.login).not.toHaveBeenCalled();
   });
 
-  it("logs in and redirects to the events page", async () => {
+  it("logs in a regular user and redirects to the events page", async () => {
     const user = userEvent.setup();
     const login = vi.fn().mockResolvedValue({ id: 1, role: "USER" });
     renderWithAuth(loginRoutes(), { initialEntries: ["/login"], value: { login } });
@@ -39,6 +40,29 @@ describe("LoginPage", () => {
 
     expect(await screen.findByRole("heading", { name: "Events home" })).toBeInTheDocument();
     expect(login).toHaveBeenCalledWith("customer@example.com", "secret123");
+  });
+
+  it("logs in an admin and redirects to the admin dashboard", async () => {
+    const user = userEvent.setup();
+    const login = vi.fn().mockResolvedValue({ id: 9, role: "ADMIN" });
+    renderWithAuth(loginRoutes(), { initialEntries: ["/login"], value: { login } });
+
+    await user.type(screen.getByLabelText("Email"), "admin@example.com");
+    await user.type(screen.getByLabelText("Password"), "AdminSecret123");
+    await user.click(screen.getByRole("button", { name: "Log in" }));
+
+    expect(await screen.findByRole("heading", { name: "Admin console" })).toBeInTheDocument();
+  });
+
+  it("toggles password visibility", async () => {
+    const user = userEvent.setup();
+    renderWithAuth(loginRoutes(), { initialEntries: ["/login"] });
+
+    const passwordInput = screen.getByLabelText("Password");
+    expect(passwordInput).toHaveAttribute("type", "password");
+
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(passwordInput).toHaveAttribute("type", "text");
   });
 
   it("shows the API error when credentials are rejected", async () => {

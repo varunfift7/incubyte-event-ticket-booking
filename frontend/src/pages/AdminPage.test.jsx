@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,7 +6,7 @@ import {
   addSeats,
   createEvent,
   deleteEvent,
-  listEvents,
+  listAdminEvents,
   updateEvent,
 } from "../api/events";
 import {
@@ -18,7 +18,7 @@ import { toDateTimeLocal } from "../utils/format";
 import AdminPage from "./AdminPage";
 
 vi.mock("../api/events", () => ({
-  listEvents: vi.fn(),
+  listAdminEvents: vi.fn(),
   createEvent: vi.fn(),
   updateEvent: vi.fn(),
   deleteEvent: vi.fn(),
@@ -57,15 +57,25 @@ async function fillForm(user, overrides = {}) {
 describe("AdminPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    listEvents.mockResolvedValue([eventFixture()]);
+    listAdminEvents.mockResolvedValue([
+      eventFixture({
+        confirmed_bookings_count: 2,
+        total_bookings_count: 2,
+        tickets_sold: 4,
+        revenue: "600.00",
+      }),
+    ]);
   });
 
-  it("creates an event with the values from the form", async () => {
+  it("displays real KPI metrics and creates an event with form values", async () => {
     const user = userEvent.setup();
     createEvent.mockResolvedValue(eventFixture({ id: 2, name: "New Event" }));
 
     renderWithAuth(<AdminPage />, { user: admin });
-    await screen.findByText("Summer Night");
+    expect(await screen.findByText("Summer Night")).toBeInTheDocument();
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("$600.00")).toBeInTheDocument();
+    expect(within(table).getByText("4 sold")).toBeInTheDocument();
 
     await fillForm(user);
     await user.click(screen.getByRole("button", { name: "Create event" }));
@@ -109,9 +119,10 @@ describe("AdminPage", () => {
     expect(await screen.findByText(/Event "Updated Event" updated/)).toBeInTheDocument();
   });
 
-  it("adds seats to an event and refreshes the row", async () => {
+  it("adds seats to an event via custom input and quick +10 button", async () => {
     const user = userEvent.setup();
-    addSeats.mockResolvedValue(eventFixture({ available_seats: 13 }));
+    addSeats.mockResolvedValueOnce(eventFixture({ available_seats: 13 }));
+    addSeats.mockResolvedValueOnce(eventFixture({ available_seats: 23 }));
 
     renderWithAuth(<AdminPage />, { user: admin });
     await screen.findByText("Summer Night");
@@ -122,18 +133,24 @@ describe("AdminPage", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(addSeats).toHaveBeenCalledWith(1, 3));
-    expect(await screen.findByText("13")).toBeInTheDocument();
+    const table = screen.getByRole("table");
+    expect(await within(table).findByText("13")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Add 10 seats to Summer Night" }));
+    await waitFor(() => expect(addSeats).toHaveBeenCalledWith(1, 10));
+    expect(await within(table).findByText("23")).toBeInTheDocument();
   });
 
-  it("deletes an event after confirmation", async () => {
+  it("deletes an event after modal confirmation", async () => {
     const user = userEvent.setup();
     deleteEvent.mockResolvedValue(undefined);
-    vi.spyOn(window, "confirm").mockReturnValue(true);
 
     renderWithAuth(<AdminPage />, { user: admin });
     await screen.findByText("Summer Night");
 
     await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Confirm delete" }));
 
     await waitFor(() => expect(deleteEvent).toHaveBeenCalledWith(1));
     expect(await screen.findByText(/event "Summer Night" deleted/i)).toBeInTheDocument();
@@ -147,15 +164,36 @@ describe("AdminPage", () => {
         data: { detail: "Event has bookings and cannot be deleted" },
       },
     });
-    vi.spyOn(window, "confirm").mockReturnValue(true);
 
     renderWithAuth(<AdminPage />, { user: admin });
     await screen.findByText("Summer Night");
 
     await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Confirm delete" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Event has bookings and cannot be deleted",
     );
+  });
+
+  it("filters events by search query and past/upcoming status", async () => {
+    const user = userEvent.setup();
+    listAdminEvents.mockResolvedValue([
+      eventFixture({ id: 1, name: "Future Jazz", starts_at: futureIso(5) }),
+      eventFixture({ id: 2, code: "OLD-1", name: "Past Expo", starts_at: futureIso(-5) }),
+    ]);
+
+    renderWithAuth(<AdminPage />, { user: admin });
+    expect(await screen.findByText("Future Jazz")).toBeInTheDocument();
+    expect(screen.getByText("Past Expo")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Past" }));
+    expect(screen.queryByText("Future Jazz")).not.toBeInTheDocument();
+    expect(screen.getByText("Past Expo")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "All" }));
+    await user.type(screen.getByLabelText("Filter admin events"), "jazz");
+    expect(screen.getByText("Future Jazz")).toBeInTheDocument();
+    expect(screen.queryByText("Past Expo")).not.toBeInTheDocument();
   });
 });

@@ -57,6 +57,23 @@ describe("EventDetailPage", () => {
     expect(screen.getByText("8")).toBeInTheDocument();
   });
 
+  it("supports stepper buttons to adjust ticket quantity", async () => {
+    const userEventApi = userEvent.setup();
+    getEvent.mockResolvedValue(eventFixture({ available_seats: 5 }));
+
+    renderWithAuth(detailRoutes(), { initialEntries: ["/events/1"], user });
+    await screen.findByRole("heading", { name: "Summer Night" });
+
+    const quantity = screen.getByLabelText("Number of tickets");
+    expect(quantity).toHaveValue(1);
+
+    await userEventApi.click(screen.getByRole("button", { name: "Increase tickets" }));
+    expect(quantity).toHaveValue(2);
+
+    await userEventApi.click(screen.getByRole("button", { name: "Decrease tickets" }));
+    expect(quantity).toHaveValue(1);
+  });
+
   it("disables booking when the event is sold out", async () => {
     getEvent.mockResolvedValue(eventFixture({ available_seats: 0 }));
 
@@ -72,7 +89,7 @@ describe("EventDetailPage", () => {
     renderWithAuth(detailRoutes(), { initialEntries: ["/events/1"] });
 
     expect(await screen.findByText(/to book tickets for this event/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Log in" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Log in" }).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByRole("button", { name: "Confirm booking" })).not.toBeInTheDocument();
   });
 });
