@@ -274,14 +274,14 @@ export default function AdminPage() {
       <FadeIn>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="badge bg-violet-100 text-violet-800">
+            <span className="badge bg-brand-500/20 text-brand-300 ring-1 ring-brand-500/40">
               <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
               Admin console
             </span>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="mt-2 font-display text-2xl font-extrabold uppercase tracking-wider text-white sm:text-3xl">
               Admin dashboard
             </h1>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-zinc-400">
               Create and edit events, replenish seats, monitor ticket sales, and safeguard booking
               history.
             </p>
@@ -296,48 +296,54 @@ export default function AdminPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="card p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Total events
             </span>
-            <CalendarDays aria-hidden="true" className="h-4 w-4 text-brand-600" />
+            <CalendarDays aria-hidden="true" className="h-4 w-4 text-brand-400" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{metrics.totalEvents}</p>
-          <p className="mt-0.5 text-xs text-slate-500">{metrics.upcomingCount} upcoming</p>
+          <p className="mt-2 font-display text-2xl font-extrabold text-white">
+            {metrics.totalEvents}
+          </p>
+          <p className="mt-0.5 text-xs text-zinc-400">{metrics.upcomingCount} upcoming</p>
         </div>
 
         <div className="card p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Available seats
             </span>
-            <Users aria-hidden="true" className="h-4 w-4 text-emerald-600" />
+            <Users aria-hidden="true" className="h-4 w-4 text-emerald-400" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{metrics.totalSeats}</p>
-          <p className="mt-0.5 text-xs text-slate-500">Across upcoming events</p>
+          <p className="mt-2 font-display text-2xl font-extrabold text-white">
+            {metrics.totalSeats}
+          </p>
+          <p className="mt-0.5 text-xs text-zinc-400">Across upcoming events</p>
         </div>
 
         <div className="card p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Tickets sold
             </span>
-            <Ticket aria-hidden="true" className="h-4 w-4 text-violet-600" />
+            <Ticket aria-hidden="true" className="h-4 w-4 text-brand-400" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">{metrics.totalSold}</p>
-          <p className="mt-0.5 text-xs text-slate-500">Confirmed reservations</p>
+          <p className="mt-2 font-display text-2xl font-extrabold text-white">
+            {metrics.totalSold}
+          </p>
+          <p className="mt-0.5 text-xs text-zinc-400">Confirmed reservations</p>
         </div>
 
         <div className="card p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Confirmed revenue
             </span>
-            <DollarSign aria-hidden="true" className="h-4 w-4 text-amber-600" />
+            <DollarSign aria-hidden="true" className="h-4 w-4 text-amber-400" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">
+          <p className="mt-2 font-display text-2xl font-extrabold text-white">
             {formatMoney(metrics.totalRevenue)}
           </p>
-          <p className="mt-0.5 text-xs text-slate-500">At booking-time prices</p>
+          <p className="mt-0.5 text-xs text-zinc-400">At booking-time prices</p>
         </div>
       </div>
 
@@ -354,12 +360,15 @@ export default function AdminPage() {
         noValidate
         onSubmit={handleSubmit}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900" id="event-form-heading">
+            <h2
+              className="font-display text-lg font-bold uppercase tracking-wider text-white"
+              id="event-form-heading"
+            >
               {editingId ? `Edit event #${editingId}` : "Create a new event"}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-zinc-400">
               {editingId
                 ? "Update fields below and save your changes."
                 : "Event codes are automatically normalized to uppercase."}
@@ -509,7 +518,11 @@ export default function AdminPage() {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button className="btn btn-primary" disabled={submitting} type="submit">
+          <button
+            className="btn btn-primary text-xs uppercase tracking-wider"
+            disabled={submitting}
+            type="submit"
+          >
             <Plus aria-hidden="true" className="h-4 w-4" />
             {submitting ? "Saving…" : editingId ? "Save changes" : "Create event"}
           </button>
@@ -522,12 +535,15 @@ export default function AdminPage() {
       </form>
 
       <section aria-labelledby="event-table-heading" className="card overflow-hidden">
-        <div className="flex flex-col gap-4 border-b border-slate-100 p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 border-b border-white/10 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-900" id="event-table-heading">
+            <h2
+              className="font-display text-lg font-bold uppercase tracking-wider text-white"
+              id="event-table-heading"
+            >
               Event inventory
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-zinc-400">
               Manage seats, edit details, or remove unused events.
             </p>
           </div>
@@ -536,7 +552,7 @@ export default function AdminPage() {
             <div className="relative">
               <Search
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
               />
               <input
                 aria-label="Filter admin events"
@@ -548,7 +564,7 @@ export default function AdminPage() {
               />
             </div>
 
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+            <div className="inline-flex rounded-xl border border-white/10 bg-obsidian-950 p-1">
               {[
                 { key: "all", label: "All" },
                 { key: "upcoming", label: "Upcoming" },
@@ -557,8 +573,8 @@ export default function AdminPage() {
                 <button
                   className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                     statusFilter === tab.key
-                      ? "bg-white text-slate-900 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "bg-brand-500 text-white shadow-xs"
+                      : "text-zinc-400 hover:text-white"
                   }`}
                   key={tab.key}
                   onClick={() => setStatusFilter(tab.key)}
@@ -588,13 +604,13 @@ export default function AdminPage() {
           )}
 
           {!loading && !loadError && events.length === 0 && (
-            <p className="py-6 text-center text-sm text-slate-600">
+            <p className="py-6 text-center text-sm text-zinc-400">
               No events yet. Create your first event above.
             </p>
           )}
 
           {!loading && !loadError && events.length > 0 && filteredEvents.length === 0 && (
-            <p className="py-6 text-center text-sm text-slate-600">
+            <p className="py-6 text-center text-sm text-zinc-400">
               No events match your current filter.
             </p>
           )}
@@ -604,7 +620,7 @@ export default function AdminPage() {
               <table className="w-full min-w-[54rem] border-collapse text-left text-sm">
                 <caption className="sr-only">Events and admin inventory actions</caption>
                 <thead>
-                  <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <tr className="border-b border-white/10 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                     <th className="py-3 pr-4" scope="col">
                       Event
                     </th>
@@ -628,28 +644,28 @@ export default function AdminPage() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-white/10">
                   {filteredEvents.map((event) => {
                     const past = isEventPast(event.starts_at);
                     const soldOut = event.available_seats === 0;
                     const hasBookings = Number(event.total_bookings_count || 0) > 0;
                     return (
                       <tr
-                        className="align-middle transition-colors hover:bg-slate-50/70"
+                        className="align-middle transition-colors hover:bg-white/[0.03]"
                         key={event.id}
                       >
                         <td className="py-4 pr-4">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-slate-900">{event.name}</span>
+                            <span className="font-bold text-white">{event.name}</span>
                             {past && (
-                              <span className="badge bg-slate-100 text-slate-600">Past</span>
+                              <span className="badge bg-zinc-800 text-zinc-300">Past</span>
                             )}
                             {!past && soldOut && (
-                              <span className="badge bg-rose-100 text-rose-700">Sold out</span>
+                              <span className="badge bg-rose-600 text-white">Sold out</span>
                             )}
                             {hasBookings && (
                               <span
-                                className="badge bg-amber-50 text-amber-800 ring-1 ring-amber-200/80"
+                                className="badge bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40"
                                 title="Event has booking history and cannot be deleted"
                               >
                                 <Lock aria-hidden="true" className="h-3 w-3" />
@@ -657,30 +673,28 @@ export default function AdminPage() {
                               </span>
                             )}
                           </div>
-                          <div className="mt-1 text-xs text-slate-500">
-                            <span className="font-mono font-semibold text-slate-600">
+                          <div className="mt-1 text-xs text-zinc-400">
+                            <span className="font-mono font-semibold text-zinc-300">
                               {event.code}
                             </span>{" "}
                             · {event.category} · {event.venue}
                           </div>
                         </td>
-                        <td className="py-4 pr-4 text-slate-700">
+                        <td className="py-4 pr-4 text-zinc-300">
                           {formatDateTime(event.starts_at)}
                         </td>
-                        <td className="py-4 pr-4 font-semibold text-slate-900">
+                        <td className="py-4 pr-4 font-semibold text-white">
                           {formatMoney(event.ticket_price)}
                         </td>
                         <td className="py-4 pr-4">
                           <span
-                            className={`font-bold ${
-                              soldOut ? "text-rose-600" : "text-slate-900"
-                            }`}
+                            className={`font-bold ${soldOut ? "text-rose-400" : "text-white"}`}
                           >
                             {event.available_seats}
                           </span>
                         </td>
-                        <td className="py-4 pr-4 text-xs text-slate-600">
-                          <div className="font-semibold text-slate-900">
+                        <td className="py-4 pr-4 text-xs text-zinc-400">
+                          <div className="font-semibold text-white">
                             {event.tickets_sold ?? 0} sold
                           </div>
                           <div>{formatMoney(event.revenue ?? 0)}</div>
@@ -711,7 +725,7 @@ export default function AdminPage() {
                             </button>
                             <button
                               aria-label={`Add 10 seats to ${event.name}`}
-                              className="btn btn-ghost btn-sm px-2 text-xs font-semibold text-brand-700"
+                              className="btn btn-ghost btn-sm px-2 text-xs font-semibold text-brand-400"
                               disabled={busyEventId === event.id}
                               onClick={() => handleAddSeats(event, 10)}
                               type="button"

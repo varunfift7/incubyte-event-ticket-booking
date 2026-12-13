@@ -83,6 +83,17 @@ describe("BookingsPage", () => {
     expect(screen.getByText("Cancelled Show")).toBeInTheDocument();
   });
 
+  it("opens a digital ticket pass modal for confirmed bookings", async () => {
+    const userEventApi = userEvent.setup();
+    getMyBookings.mockResolvedValue([bookingFixture()]);
+
+    renderWithAuth(<BookingsPage />, { user });
+    await screen.findByText("Summer Night");
+
+    await userEventApi.click(screen.getByRole("button", { name: "View ticket pass" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("#EVT-00042");
+  });
+
   it("shows an empty state when the user has no bookings", async () => {
     getMyBookings.mockResolvedValue([]);
 

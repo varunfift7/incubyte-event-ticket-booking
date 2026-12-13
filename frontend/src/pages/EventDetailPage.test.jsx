@@ -74,6 +74,32 @@ describe("EventDetailPage", () => {
     expect(quantity).toHaveValue(1);
   });
 
+  it("lets users pick booking slots, select a payment method, and open their ticket pass", async () => {
+    const userEventApi = userEvent.setup();
+    getEvent.mockResolvedValue(eventFixture({ available_seats: 6 }));
+    bookTickets.mockResolvedValue(
+      bookingFixture({
+        ticket_count: 2,
+        total_price: "300.00",
+        event: eventFixture({ available_seats: 4 }),
+      }),
+    );
+
+    renderWithAuth(detailRoutes(), { initialEntries: ["/events/1"], user });
+    await screen.findByRole("heading", { name: "Summer Night" });
+
+    await userEventApi.click(screen.getByRole("button", { name: "Seat slot A2" }));
+    expect(screen.getByLabelText("Number of tickets")).toHaveValue(2);
+
+    await userEventApi.click(screen.getByRole("radio", { name: /UPI \/ Instant Pay/i }));
+    await userEventApi.click(screen.getByRole("button", { name: "Confirm booking" }));
+
+    await waitFor(() => expect(bookTickets).toHaveBeenCalledWith(1, 2));
+    await userEventApi.click(screen.getByRole("button", { name: "Open Digital Ticket Pass" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("#EVT-00042");
+    expect(screen.getByRole("dialog")).toHaveTextContent("UPI / Instant Pay");
+  });
+
   it("disables booking when the event is sold out", async () => {
     getEvent.mockResolvedValue(eventFixture({ available_seats: 0 }));
 
