@@ -21,12 +21,14 @@ export default function ProtectedRoute({ role }) {
       <section className="card mx-auto max-w-lg p-8 text-center" role="alert">
         <span
           aria-hidden="true"
-          className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-600"
+          className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/20 text-rose-400"
         >
           <ShieldAlert className="h-6 w-6" />
         </span>
-        <h1 className="mt-4 text-xl font-bold text-slate-900">Restricted area</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <h1 className="mt-4 font-display text-xl font-bold uppercase tracking-wide text-white">
+          Restricted area
+        </h1>
+        <p className="mt-2 text-sm text-zinc-400">
           Admin access is required to view this page.
         </p>
         <div className="mt-6 flex justify-center gap-3">

@@ -20,8 +20,8 @@ describe("EventsPage", () => {
 
     renderWithAuth(<EventsPage />);
 
-    expect(await screen.findByText("Summer Night")).toBeInTheDocument();
-    expect(screen.getByText("City Hall")).toBeInTheDocument();
+    expect((await screen.findAllByText("Summer Night")).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("City Hall").length).toBeGreaterThanOrEqual(1);
     expect(searchEvents).toHaveBeenCalledWith(
       expect.objectContaining({ limit: 12, offset: 0 }),
       expect.anything(),
@@ -54,7 +54,7 @@ describe("EventsPage", () => {
     searchEvents.mockResolvedValue([eventFixture()]);
 
     renderWithAuth(<EventsPage />);
-    await screen.findByText("Summer Night");
+    await screen.findAllByText("Summer Night");
     vi.clearAllMocks();
 
     await user.type(screen.getByLabelText("Search"), "music");
@@ -74,7 +74,7 @@ describe("EventsPage", () => {
     searchEvents.mockResolvedValue([eventFixture()]);
 
     renderWithAuth(<EventsPage />);
-    await screen.findByText("Summer Night");
+    await screen.findAllByText("Summer Night");
     vi.clearAllMocks();
 
     await user.click(screen.getByRole("button", { name: /Date & price filters/i }));

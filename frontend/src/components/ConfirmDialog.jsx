@@ -40,7 +40,7 @@ export default function ConfirmDialog({
           aria-describedby={descriptionId}
           aria-labelledby={titleId}
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           exit={{ opacity: 0 }}
           initial={{ opacity: 0 }}
           onClick={() => {
@@ -53,7 +53,7 @@ export default function ConfirmDialog({
         >
           <motion.div
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-elevated"
+            className="w-full max-w-md rounded-2xl border border-white/15 bg-obsidian-850 p-6 shadow-elevated"
             exit={{ opacity: 0, scale: 0.96, y: 6 }}
             initial={{ opacity: 0, scale: 0.96, y: 6 }}
             onClick={(event) => event.stopPropagation()}
@@ -65,17 +65,17 @@ export default function ConfirmDialog({
                   aria-hidden="true"
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                     tone === "danger"
-                      ? "bg-rose-100 text-rose-600"
-                      : "bg-brand-100 text-brand-600"
+                      ? "bg-rose-500/20 text-rose-400"
+                      : "bg-brand-500/20 text-brand-400"
                   }`}
                 >
                   <AlertTriangle className="h-5 w-5" />
                 </span>
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900" id={titleId}>
+                  <h2 className="text-lg font-bold text-white" id={titleId}>
                     {title}
                   </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600" id={descriptionId}>
+                  <p className="mt-1.5 text-sm leading-relaxed text-zinc-400" id={descriptionId}>
                     {description}
                   </p>
                 </div>
@@ -83,7 +83,7 @@ export default function ConfirmDialog({
 
               <button
                 aria-label="Close confirmation dialog"
-                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-white"
                 disabled={busy}
                 onClick={onCancel}
                 type="button"

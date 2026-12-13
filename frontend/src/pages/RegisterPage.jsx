@@ -2,6 +2,7 @@ import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, Sparkles, User } fro
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
+import posterMusicImg from "../assets/poster-music.jpg";
 import { getErrorMessage } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { FadeIn } from "../components/MotionPrimitives";
@@ -60,25 +61,37 @@ export default function RegisterPage() {
 
   return (
     <FadeIn>
-      <section className="mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-elevated md:grid-cols-5">
-        <div className="flex flex-col justify-between bg-gradient-to-br from-brand-700 via-indigo-800 to-slate-900 p-8 text-white md:col-span-2">
-          <div>
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
+      <section className="mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-white/10 bg-obsidian-850 shadow-elevated md:grid-cols-5">
+        <div className="relative flex flex-col justify-between overflow-hidden bg-obsidian-950 p-8 text-white md:col-span-2">
+          <img
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover opacity-45"
+            src={posterMusicImg}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-b from-obsidian-950/70 via-obsidian-950/60 to-obsidian-950/95"
+          />
+
+          <div className="relative">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500/20 text-brand-400 ring-1 ring-brand-500/40">
               <Sparkles aria-hidden="true" className="h-5 w-5" />
             </span>
-            <h1 className="mt-6 text-2xl font-extrabold tracking-tight">Create an account</h1>
-            <p className="mt-2 text-sm leading-relaxed text-indigo-100">
+            <h1 className="mt-6 font-display text-2xl font-extrabold uppercase tracking-wide">
+              Create an <span className="text-brand-500">account</span>
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-zinc-300">
               Register once, then book seats for any upcoming event with instant confirmation.
             </p>
           </div>
 
-          <ul className="mt-8 space-y-3 text-xs text-indigo-100">
+          <ul className="relative mt-8 space-y-3 text-xs text-zinc-300">
             <li className="flex items-center gap-2.5">
-              <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-300" />
+              <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-400" />
               Manage all your tickets in My Bookings
             </li>
             <li className="flex items-center gap-2.5">
-              <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-300" />
+              <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-400" />
               Cancel eligible bookings before start time
             </li>
           </ul>
@@ -86,8 +99,10 @@ export default function RegisterPage() {
 
         <form className="space-y-4 p-8 md:col-span-3" onSubmit={handleSubmit} noValidate>
           <div>
-            <h2 className="text-xl font-bold text-slate-900">Get started</h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <h2 className="font-display text-xl font-bold uppercase tracking-wide text-white">
+              Get started
+            </h2>
+            <p className="mt-1 text-sm text-zinc-400">
               Customer accounts are created immediately.
             </p>
           </div>
@@ -101,7 +116,7 @@ export default function RegisterPage() {
             <div className="relative">
               <User
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
               />
               <input
                 autoComplete="name"
@@ -124,7 +139,7 @@ export default function RegisterPage() {
             <div className="relative">
               <Mail
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
               />
               <input
                 autoComplete="email"
@@ -147,7 +162,7 @@ export default function RegisterPage() {
             <div className="relative">
               <Lock
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
               />
               <input
                 autoComplete="new-password"
@@ -162,7 +177,7 @@ export default function RegisterPage() {
               />
               <button
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-white"
                 onClick={() => setShowPassword((visible) => !visible)}
                 type="button"
               >
@@ -171,7 +186,7 @@ export default function RegisterPage() {
             </div>
             <p
               className={`mt-1.5 text-xs font-medium ${
-                password.length > 0 && passwordLongEnough ? "text-emerald-600" : "text-slate-500"
+                password.length > 0 && passwordLongEnough ? "text-emerald-400" : "text-zinc-500"
               }`}
             >
               At least 8 characters.
@@ -185,7 +200,7 @@ export default function RegisterPage() {
             <div className="relative">
               <Lock
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
               />
               <input
                 autoComplete="new-password"
@@ -201,14 +216,18 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <button className="btn btn-primary w-full" disabled={submitting} type="submit">
+          <button
+            className="btn btn-primary w-full py-3 text-xs uppercase tracking-widest"
+            disabled={submitting}
+            type="submit"
+          >
             {submitting ? "Creating account…" : "Create account"}
             {!submitting && <ArrowRight aria-hidden="true" className="h-4 w-4" />}
           </button>
 
-          <p className="border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
+          <p className="border-t border-white/10 pt-4 text-center text-sm text-zinc-400">
             Already registered?{" "}
-            <Link className="font-semibold text-brand-700 hover:underline" to="/login">
+            <Link className="font-semibold text-brand-400 hover:underline" to="/login">
               Log in
             </Link>
           </p>

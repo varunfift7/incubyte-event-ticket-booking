@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    color-scheme: light;
+    color-scheme: dark;
   }
 
   html {
@@ -12,7 +12,7 @@
   }
 
   body {
-    @apply min-h-screen bg-slate-50 font-sans text-slate-900 antialiased selection:bg-brand-100 selection:text-brand-900;
+    @apply min-h-screen bg-obsidian-950 font-sans text-zinc-100 antialiased selection:bg-brand-500/30 selection:text-white;
   }
 
   *:focus-visible {
@@ -22,23 +22,23 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55 disabled:active:scale-100;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
   }
 
   .btn-primary {
-    @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700 hover:shadow;
+    @apply bg-brand-500 text-white shadow-sm hover:bg-brand-400 hover:shadow-glow;
   }
 
   .btn-secondary {
-    @apply border border-slate-200 bg-white text-slate-700 shadow-sm hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900;
+    @apply border border-white/15 bg-obsidian-800 text-zinc-100 hover:border-white/25 hover:bg-obsidian-700 hover:text-white;
   }
 
   .btn-danger {
-    @apply bg-rose-600 text-white shadow-sm hover:bg-rose-700 hover:shadow;
+    @apply bg-rose-600 text-white shadow-sm hover:bg-rose-500;
   }
 
   .btn-ghost {
-    @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+    @apply text-zinc-300 hover:bg-white/10 hover:text-white;
   }
 
   .btn-sm {
@@ -46,19 +46,23 @@
   }
 
   .label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600;
+    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-zinc-400;
   }
 
   .input {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500;
+    @apply w-full rounded-xl border border-white/15 bg-obsidian-900 px-3.5 py-2.5 text-sm text-white shadow-sm transition-colors placeholder:text-zinc-500 hover:border-white/25 focus:border-brand-500 focus:bg-obsidian-850;
   }
 
   .card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-soft;
+    @apply rounded-2xl border border-white/10 bg-obsidian-850 shadow-soft;
   }
 
   .badge {
     @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold tracking-tight;
+  }
+
+  .section-heading {
+    @apply font-display text-center text-xl font-bold uppercase tracking-[0.14em] text-white sm:text-2xl;
   }
 }
 
@@ -72,7 +76,7 @@
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background: linear-gradient(90deg, #1c1c20 25%, #2a2a32 50%, #1c1c20 75%);
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite linear;
 }

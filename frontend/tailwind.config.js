@@ -4,6 +4,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        display: ['"Syne"', '"Plus Jakarta Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
         sans: [
           '"Plus Jakarta Sans"',
           "ui-sans-serif",
@@ -16,22 +17,31 @@ export default {
         mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       colors: {
-        brand: {
-          50: "#eef2ff",
-          100: "#e0e7ff",
-          200: "#c7d2fe",
-          300: "#a5b4fc",
-          400: "#818cf8",
-          500: "#6366f1",
-          600: "#4f46e5",
-          700: "#4338ca",
-          800: "#3730a3",
-          900: "#312e81",
+        obsidian: {
+          950: "#111113",
+          900: "#17171a",
+          850: "#1c1c20",
+          800: "#232328",
+          700: "#2e2e35",
         },
+        brand: {
+          50: "#fff3ef",
+          100: "#ffe3d9",
+          200: "#ffc4b0",
+          300: "#ff9b7d",
+          400: "#ff7852",
+          500: "#f2643d",
+          600: "#d94d27",
+          700: "#b53b1b",
+          800: "#913018",
+          900: "#752916",
+        },
+        cream: "#f7f6f3",
       },
       boxShadow: {
-        soft: "0 2px 12px -2px rgba(15, 23, 42, 0.06), 0 1px 4px -1px rgba(15, 23, 42, 0.04)",
-        elevated: "0 16px 36px -10px rgba(15, 23, 42, 0.12), 0 4px 12px -4px rgba(15, 23, 42, 0.06)",
+        soft: "0 8px 24px -6px rgba(0, 0, 0, 0.45)",
+        elevated: "0 20px 50px -12px rgba(0, 0, 0, 0.65)",
+        glow: "0 0 32px -4px rgba(242, 100, 61, 0.35)",
       },
     },
   },
