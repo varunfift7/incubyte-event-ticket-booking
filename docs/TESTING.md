@@ -34,7 +34,7 @@ Run from `backend`:
 Result:
 
 ```text
-127 passed, 1 warning in 44.02s
+128 passed, 1 warning in 42.60s
 ```
 
 Split by marker (unit vs integration):
@@ -83,7 +83,7 @@ Result:
 
 ```text
 All checks passed!
-51 files already formatted
+53 files already formatted
 ```
 
 ---
@@ -100,8 +100,8 @@ Result:
 
 ```text
 Test Files  8 passed (8)
-Tests       36 passed (36)
-Duration    34.63s
+Tests       38 passed (38)
+Duration    49.32s
 ```
 
 Test files:
@@ -113,8 +113,8 @@ Test files:
 | `src/pages/RegisterPage.test.jsx` | 4 | Password rules, mismatch validation, success redirect, API error |
 | `src/auth/ProtectedRoute.test.jsx` | 3 | Anonymous redirect, admin-only blocking, authenticated access |
 | `src/pages/EventsPage.test.jsx` | 5 | Rendering, empty state, API error, text/venue filtering, price-range validation |
-| `src/pages/EventDetailPage.test.jsx` | 4 | Booking, quantity stepper controls, sold-out state, anonymous prompt |
-| `src/pages/BookingsPage.test.jsx` | 6 | History, modal cancel confirm/dismiss, status filter tabs, empty state, cancel failure |
+| `src/pages/EventDetailPage.test.jsx` | 5 | Booking, quantity stepper controls, slot picker, payment method, ticket pass modal, sold-out & anonymous states |
+| `src/pages/BookingsPage.test.jsx` | 7 | History, modal cancel confirm/dismiss, status filter tabs, digital ticket pass modal, empty state, cancel failure |
 | `src/pages/AdminPage.test.jsx` | 6 | Real KPI metrics, create, edit prefill/save, custom & `+10` add seats, modal delete, delete conflict, search/status filter |
 
 Frontend tests render the real React components with React Testing Library and mock the API
@@ -134,11 +134,16 @@ Result:
 
 ```text
 vite v8.4.2 building client environment for production...
-✓ 2744 modules transformed.
-dist/index.html                   0.89 kB │ gzip:   0.49 kB
-dist/assets/index-yD0ppht8.css   38.37 kB │ gzip:   7.19 kB
-dist/assets/index-BUhSFdKr.js   480.66 kB │ gzip: 153.43 kB
-✓ built in 9.87s
+✓ 2752 modules transformed.
+dist/index.html                                 0.96 kB │ gzip:   0.52 kB
+dist/assets/invite-illustration-JX1TnWia.jpg  453.85 kB
+dist/assets/poster-tech-CW-etE-Q.jpg          600.20 kB
+dist/assets/hero-concert-CrLz5pG0.jpg         616.01 kB
+dist/assets/poster-arts-DSdrCgyz.jpg          659.09 kB
+dist/assets/poster-music-Dtw9A-R8.jpg         702.75 kB
+dist/assets/index-g1ZDeo-l.css                 41.49 kB │ gzip:   7.64 kB
+dist/assets/index-CdYHYyyC.js                 511.87 kB │ gzip: 160.33 kB
+✓ built in 6.96s
 ```
 
 The build output directory `frontend/dist/` is Git-ignored.

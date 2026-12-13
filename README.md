@@ -100,14 +100,14 @@ Implemented:
 
 ### Frontend
 
+- Dark obsidian & coral-orange editorial SPA with `Syne` + `Plus Jakarta Sans` typography and Framer Motion animations
 - Login and registration pages with client-side validation, password visibility toggle, and role-aware redirect
-- Upcoming events landing experience with category-themed cards, dedicated text, venue, category, date, and price filters, plus pagination
-- Event detail page with quantity stepper controls, live subtotal calculation, and booking confirmation pass
+- Events landing page with live next-event countdown timer, spotlight carousel, category showcase cards, interactive nearby venue radar map, and dedicated text, venue, category, date, and price filters plus pagination
+- Event detail page with interactive seat-slot picker, quantity stepper controls, payment preference selector, live subtotal in Indian Rupees (`₹`), and digital ticket pass modal
 - Sold-out and past-event restrictions reflected in the UI
-- "My Bookings" page with summary stats, status filter tabs, and accessible cancellation confirmation
+- "My Bookings" page with summary stats, status filter tabs, digital ticket pass viewer, and accessible cancellation confirmation
 - Admin dashboard with live KPI overview, event search/status filtering, create/edit/delete, quick seat replenishment, and booking-history protection
-- Clear success, error, skeleton loading, and empty states with subtle Framer Motion transitions
-- Responsive layout with mobile drawer navigation, labelled forms, and keyboard-operable controls
+- Clear success, error, skeleton loading, and empty states with responsive mobile drawer navigation and keyboard-operable controls
 
 ---
 
@@ -181,28 +181,52 @@ implementer.
 
 **Tools used**
 
-- OpenCode CLI agent (model: DeepSeek V4.1 Flash Free) for planning, architecture review,
-  test design, implementation, and code review.
+- **OpenCode CLI agent** (`DeepSeek V4.1 Flash Free`) — used during Phases 0–12 for initial
+  planning, architecture review, TDD test design, backend/frontend scaffolding, and code
+  review.
+- **Antigravity (Google Gemini)** — used for auditing role/permission boundaries, hardening
+  registration schemas and admin endpoints, building the sample event seeder, redesigning the
+  React SPA into a dark editorial ticketing interface, generating local visual assets,
+  formatting pricing in Indian Rupees (`₹`), and expanding test coverage.
 
-**How AI is used**
+**How AI was used**
 
-- Drafting plans, documentation, and test scenarios for review.
-- Suggesting implementations that the developer reads, questions, and adapts.
-- Reviewing code and tests for edge cases and design problems.
-- Explaining trade-offs so the developer can defend every decision in an interview.
+- **API & role hardening**: Reviewed role checks and `RegisterRequest` validation against the
+  assessment requirements, adding `extra="forbid"` to reject privilege-escalation payloads
+  and designing `GET /api/events/admin` for real booking metrics.
+- **TDD & test authoring**: Drafted integration and component tests (e.g., admin metrics
+  authorization, registration extra-field rejection, idempotent event seeding, role-based
+  navigation, booking slot picker, payment preference selector, and ticket pass modal) and
+  ran them against real PostgreSQL and Vitest.
+- **UI/UX redesign & visual assets**: Iterated on layout hierarchy, Framer Motion
+  micro-interactions, countdown timer, interactive nearby venue radar map, digital ticket
+  passes, and generated local hero/poster/editorial images bundled with Vite.
+- **Debugging & verification**: Diagnosed Vitest JSDOM timeouts under parallel load, fixed
+  multi-element RTL query ambiguities, and verified all suites and production builds after
+  edits.
+
+**Impact on workflow (reflection)**
+
+AI significantly accelerated boilerplate creation, CSS/Tailwind visual polish, and
+exhaustive edge-case brainstorming—especially for responsive dark-theme components and test
+scenarios. However, relying on AI without verification would have introduced subtle bugs
+(such as parallel JSDOM test timeouts, duplicate text matches in RTL, or empty local
+databases). Keeping a strict TDD loop, running real PostgreSQL integration tests instead of
+mocks, and verifying every UI and backend claim directly ensured high code quality and
+reliability.
 
 **How AI is not used**
 
-- The developer does not accept generated code without understanding it.
-- AI does not write commits or push code on its own.
+- The developer does not accept generated code without understanding and testing it.
 - AI output is not presented as hands-on testing that never happened.
 - Chat transcripts are not edited or summarised to hide mistakes or rework.
 
 **Traceability**
 
-- Every AI-assisted commit includes an AI co-author trailer.
-- The developer exports the complete, unedited conversation to `prompts/` before submission.
-  The assistant does not fabricate, reconstruct, or summarize a transcript in its place.
+- Every AI-assisted commit includes a `Co-authored-by:` trailer at the end of the commit
+  message.
+- The developer exports complete, unedited session conversations to `prompts/` before
+  submission. The assistant does not fabricate or reconstruct transcripts.
 - This section is updated as the project progresses so it reflects actual usage.
 
 ---
@@ -276,7 +300,8 @@ The complete application is runnable:
   PostgreSQL on every request; `require_admin` rejects non-admins with `403`
 - Alembic migrations create `users`, `events`, and `bookings`; the app never calls `create_all`
 - A one-time `python -m app.cli.create_admin` command bootstraps an administrator from
-  environment variables
+  environment variables, and `python -m app.cli.seed_events` populates sample upcoming events
+  idempotently for local development
 - Event CRUD is admin-only; public listing and search return upcoming events ordered by
   start time with date/price filters and `limit`/`offset` pagination
 - Booking locks the event row, snapshots the unit price and total, and refuses sold-out or
@@ -292,8 +317,8 @@ The complete application is runnable:
 Exact Windows CMD setup, migration, admin bootstrap, backend and frontend run commands, and
 test commands are in [`docs/SETUP.md`](docs/SETUP.md).
 
-**Current verified test state:** 127 backend tests pass against the real PostgreSQL 19
-instance on port 5433, and 36 frontend tests pass under Vitest. The backend suite contains
+**Current verified test state:** 128 backend tests pass against the real PostgreSQL 19
+instance on port 5433, and 38 frontend tests pass under Vitest. The backend suite contains
 unit tests for schemas, security, and service rules plus integration tests for routing,
 authorization, persistence, migrations, ownership, deletion protection, search filters,
 admin event metrics, and a real two-thread last-seat race. The frontend suite covers login
