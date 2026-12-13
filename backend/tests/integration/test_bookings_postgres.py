@@ -642,3 +642,69 @@ def test_auth_me_returns_the_current_user(
 
     unauthenticated = auth_client.get("/api/auth/me")
     assert unauthenticated.status_code == 401
+
+
+def test_admin_events_endpoint_enforces_role_and_reports_booking_metrics(
+    auth_client: TestClient,
+    admin_headers: dict[str, str],
+    customer_headers: dict[str, str],
+    db_session: Session,
+) -> None:
+    assert auth_client.get("/api/events/admin").status_code == 401
+    assert auth_client.get("/api/events/admin", headers=customer_headers).status_code == 403
+
+    upcoming = _create_event(
+        auth_client,
+        admin_headers,
+        name="Upcoming Gala",
+        ticket_price="100.00",
+        available_seats=10,
+    )
+    first_booking = _book(auth_client, customer_headers, upcoming["id"], 2).json()
+    second_booking = _book(auth_client, customer_headers, upcoming["id"], 3).json()
+    cancel_resp = auth_client.post(
+        f"/api/bookings/{second_booking['id']}/cancel",
+        headers=customer_headers,
+    )
+    assert cancel_resp.status_code == 200
+
+    past_event = Event(
+        code=f"PAST-{uuid4().hex[:8].upper()}",
+        name="Past Concert",
+        venue="Historic Hall",
+        category="Music",
+        starts_at=datetime.now(UTC) - timedelta(days=2),
+        ticket_price=Decimal("75.00"),
+        available_seats=5,
+    )
+    db_session.add(past_event)
+    db_session.flush()
+
+    all_resp = auth_client.get("/api/events/admin", headers=admin_headers)
+    assert all_resp.status_code == 200
+    by_id = {item["id"]: item for item in all_resp.json()}
+    assert upcoming["id"] in by_id
+    assert past_event.id in by_id
+
+    upcoming_row = by_id[upcoming["id"]]
+    assert upcoming_row["confirmed_bookings_count"] == 1
+    assert upcoming_row["total_bookings_count"] == 2
+    assert upcoming_row["tickets_sold"] == 2
+    assert _price(upcoming_row["revenue"]) == Decimal("200.00")
+    assert first_booking["id"] != second_booking["id"]
+
+    past_only = auth_client.get(
+        "/api/events/admin",
+        params={"status": "past", "q": "historic"},
+        headers=admin_headers,
+    )
+    assert past_only.status_code == 200
+    assert [item["id"] for item in past_only.json()] == [past_event.id]
+
+    upcoming_only = auth_client.get(
+        "/api/events/admin",
+        params={"status": "upcoming"},
+        headers=admin_headers,
+    )
+    assert upcoming_only.status_code == 200
+    assert [item["id"] for item in upcoming_only.json()] == [upcoming["id"]]

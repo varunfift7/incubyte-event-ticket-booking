@@ -119,3 +119,10 @@ class EventResponse(BaseModel):
     available_seats: int
     created_at: datetime
     updated_at: datetime
+
+
+class AdminEventResponse(EventResponse):
+    confirmed_bookings_count: int
+    total_bookings_count: int
+    tickets_sold: int
+    revenue: Decimal

@@ -116,6 +116,12 @@ def test_register_rejects_duplicate_email_case_insensitively(
         {"email": "invalid-email", "password": PASSWORD, "full_name": "Alice"},
         {"email": "alice@example.com", "password": "short", "full_name": "Alice"},
         {"email": "alice@example.com", "password": PASSWORD, "full_name": ""},
+        {
+            "email": "escalate@example.com",
+            "password": PASSWORD,
+            "full_name": "Escalation Attempt",
+            "role": "ADMIN",
+        },
     ],
 )
 def test_register_rejects_invalid_payload(

@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
@@ -10,7 +10,7 @@ from app.models.booking import Booking
 from app.models.event import Event
 from app.models.user import User
 from app.schemas.booking import AddSeatsRequest, BookingCreate, BookingResponse
-from app.schemas.event import EventCreate, EventResponse, EventUpdate
+from app.schemas.event import AdminEventResponse, EventCreate, EventResponse, EventUpdate
 from app.services import bookings as booking_service
 from app.services import events as event_service
 
@@ -142,6 +142,36 @@ def search_events(
         date_to=date_to,
         min_price=min_price,
         max_price=max_price,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get(
+    "/admin",
+    response_model=list[AdminEventResponse],
+    summary="List events with booking metrics for administrators",
+    responses={
+        401: {"description": "Authentication required"},
+        403: {"description": "Admin access required"},
+    },
+)
+def list_admin_events(
+    db: Annotated[Session, Depends(get_db)],
+    admin: Annotated[User, Depends(require_admin)],
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    status_filter: Annotated[
+        Literal["all", "upcoming", "past"],
+        Query(alias="status"),
+    ] = "all",
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[dict[str, object]]:
+    """Return events and booking totals for the admin dashboard. Admin access is required."""
+    return event_service.list_admin_events(
+        db,
+        query=q,
+        status=status_filter,
         limit=limit,
         offset=offset,
     )
