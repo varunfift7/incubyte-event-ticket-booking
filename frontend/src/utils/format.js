@@ -21,7 +21,7 @@ export function formatDateParts(value) {
 }
 
 export function formatPrice(value) {
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(Number(value));
@@ -35,7 +35,7 @@ export function formatMoney(value) {
   if (numeric === 0) {
     return "Free";
   }
-  return `$${formatPrice(numeric)}`;
+  return `₹${formatPrice(numeric)}`;
 }
 
 export function isEventPast(startsAt) {

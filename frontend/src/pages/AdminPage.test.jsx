@@ -74,7 +74,7 @@ describe("AdminPage", () => {
     renderWithAuth(<AdminPage />, { user: admin });
     expect(await screen.findByText("Summer Night")).toBeInTheDocument();
     const table = screen.getByRole("table");
-    expect(within(table).getByText("$600.00")).toBeInTheDocument();
+    expect(within(table).getByText("₹600.00")).toBeInTheDocument();
     expect(within(table).getByText("4 sold")).toBeInTheDocument();
 
     await fillForm(user);
