@@ -66,7 +66,7 @@ therefore aims to demonstrate:
 | Backend tests | Pytest + FastAPI TestClient | Unit and real-PostgreSQL integration tests |
 | Frontend | React 18 + Vite 8 | Single-page application |
 | Language (frontend) | JavaScript (ES2022) | No TypeScript |
-| Styling | Tailwind CSS 3 + CSS3 | Responsive utility-first styling |
+| Styling | Tailwind CSS 3 + CSS3 | Responsive utility-first styling, Framer Motion, Lucide icons |
 | Routing | React Router 7 | Public, customer, and admin routes |
 | HTTP client | Axios | Bearer-token injection and centralized error handling |
 | Frontend tests | Vitest 5 + React Testing Library | Behaviour-focused component and flow tests |
@@ -89,6 +89,7 @@ Implemented:
 - `POST /api/events` — create an event (admin only)
 - `GET /api/events` — list upcoming events with `limit`/`offset` pagination
 - `GET /api/events/search` — search by text, category, venue, date range, and price range
+- `GET /api/events/admin` — list all events with booking counts, tickets sold, and revenue (admin only)
 - `GET /api/events/:id` — read one event
 - `PUT /api/events/:id` — update an event (admin only)
 - `DELETE /api/events/:id` — delete an event with no booking history (admin only)
@@ -99,14 +100,14 @@ Implemented:
 
 ### Frontend
 
-- Login and registration pages with client-side validation
-- Upcoming events dashboard with text, category, date, and price filters plus pagination
-- Event detail page with ticket quantity selection and seat availability feedback
+- Login and registration pages with client-side validation, password visibility toggle, and role-aware redirect
+- Upcoming events landing experience with category-themed cards, dedicated text, venue, category, date, and price filters, plus pagination
+- Event detail page with quantity stepper controls, live subtotal calculation, and booking confirmation pass
 - Sold-out and past-event restrictions reflected in the UI
-- "My Bookings" page with cancellation and status updates
-- Admin dashboard for event create, edit, delete, add seats, and booking-history conflicts
-- Clear success, error, loading, and empty states
-- Responsive layout with labelled forms and keyboard-operable controls
+- "My Bookings" page with summary stats, status filter tabs, and accessible cancellation confirmation
+- Admin dashboard with live KPI overview, event search/status filtering, create/edit/delete, quick seat replenishment, and booking-history protection
+- Clear success, error, skeleton loading, and empty states with subtle Framer Motion transitions
+- Responsive layout with mobile drawer navigation, labelled forms, and keyboard-operable controls
 
 ---
 
@@ -291,18 +292,17 @@ The complete application is runnable:
 Exact Windows CMD setup, migration, admin bootstrap, backend and frontend run commands, and
 test commands are in [`docs/SETUP.md`](docs/SETUP.md).
 
-**Current verified test state:** 125 backend tests pass against the real PostgreSQL 19
-instance on port 5433, and 26 frontend tests pass under Vitest. The backend suite contains
+**Current verified test state:** 127 backend tests pass against the real PostgreSQL 19
+instance on port 5433, and 36 frontend tests pass under Vitest. The backend suite contains
 unit tests for schemas, security, and service rules plus integration tests for routing,
-authorization, persistence, migrations, ownership, deletion protection, search filters, and
-a real two-thread last-seat race. The frontend suite covers login and registration
-validation and error handling, protected routes, event rendering and filtering, booking,
-cancellation, and admin create/edit/delete/add-seats flows.
+authorization, persistence, migrations, ownership, deletion protection, search filters,
+admin event metrics, and a real two-thread last-seat race. The frontend suite covers login
+and registration validation, role-based navigation and protected routes, event rendering and
+filtering (including venue and range validation), booking stepper, cancellation modal, and
+admin create/edit/delete/add-seats flows.
 
-The production frontend build succeeds. A live smoke test against Uvicorn and PostgreSQL
-passed 14/14 checks covering login, event creation, registration, search, booking, price
-snapshot, booking history, seat addition, cancellation, seat restoration, and the `409`
-deletion guard. See [`docs/TESTING.md`](docs/TESTING.md) for the exact runs.
+The production frontend build succeeds (`vite build`). See [`docs/TESTING.md`](docs/TESTING.md)
+for the exact runs.
 
 One non-blocking warning remains: Starlette reports that using `httpx` with
 `starlette.testclient` is deprecated in favour of `httpx2`. No test is skipped, and none

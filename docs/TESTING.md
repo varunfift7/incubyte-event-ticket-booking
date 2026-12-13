@@ -34,21 +34,14 @@ Run from `backend`:
 Result:
 
 ```text
-125 passed, 1 warning in 34.53s
+127 passed, 1 warning in 44.02s
 ```
 
-Split by marker:
+Split by marker (unit vs integration):
 
 ```bat
 .venv\Scripts\python.exe -m pytest -m "not integration"
 .venv\Scripts\python.exe -m pytest -m integration
-```
-
-Result:
-
-```text
-63 passed, 62 deselected, 1 warning in 5.26s
-62 passed, 63 deselected, 1 warning in 13.11s
 ```
 
 The single warning is non-blocking: FastAPI's `TestClient` reports that the installed
@@ -57,11 +50,13 @@ Starlette version prefers `httpx2` over `httpx`.
 ### 2.1 What the backend suite covers
 
 - Settings validation, password hashing, JWT signing/decoding/expiry/tampering.
-- Registration, duplicate email rejection, login, token issuance, database role reload,
-  admin bootstrap, and admin enforcement.
+- Registration (including rejecting unexpected fields such as `role`), duplicate email
+  rejection, login, token issuance, database role reload, admin bootstrap, and admin
+  enforcement.
 - Event schema validation, code normalization, duplicate codes, partial updates, not-found
   handling, upcoming-only listing, search matching, wildcard escaping, date/price filters,
-  invalid range rejection, pagination, and single-event reads.
+  invalid range rejection, pagination, single-event reads, and admin event listing with
+  booking metrics (`401`/`403`/`200`).
 - Booking schema validation, price snapshots, seat decrement, past-event rejection,
   insufficient-seat rejection, and authentication requirements.
 - A real two-thread race for the last seat: exactly one booking succeeds, the other receives
@@ -104,22 +99,23 @@ npm test
 Result:
 
 ```text
-Test Files  7 passed (7)
-Tests       26 passed (26)
-Duration    21.84s
+Test Files  8 passed (8)
+Tests       36 passed (36)
+Duration    34.63s
 ```
 
 Test files:
 
 | File | Tests | Coverage |
 | --- | --- | --- |
-| `src/pages/LoginPage.test.jsx` | 3 | Client validation, successful redirect, API error display |
+| `src/components/Layout.test.jsx` | 3 | Role-based navigation visibility (anonymous, `USER`, `ADMIN`) |
+| `src/pages/LoginPage.test.jsx` | 5 | Client validation, role-aware redirect (`USER` vs `ADMIN`), password toggle, API error display |
 | `src/pages/RegisterPage.test.jsx` | 4 | Password rules, mismatch validation, success redirect, API error |
 | `src/auth/ProtectedRoute.test.jsx` | 3 | Anonymous redirect, admin-only blocking, authenticated access |
-| `src/pages/EventsPage.test.jsx` | 4 | Rendering, empty state, API error, filter submission |
-| `src/pages/EventDetailPage.test.jsx` | 3 | Booking, sold-out state, anonymous prompt |
-| `src/pages/BookingsPage.test.jsx` | 4 | History, cancel success, empty state, cancel failure |
-| `src/pages/AdminPage.test.jsx` | 5 | Create, edit prefill/save, add seats, delete, delete conflict |
+| `src/pages/EventsPage.test.jsx` | 5 | Rendering, empty state, API error, text/venue filtering, price-range validation |
+| `src/pages/EventDetailPage.test.jsx` | 4 | Booking, quantity stepper controls, sold-out state, anonymous prompt |
+| `src/pages/BookingsPage.test.jsx` | 6 | History, modal cancel confirm/dismiss, status filter tabs, empty state, cancel failure |
+| `src/pages/AdminPage.test.jsx` | 6 | Real KPI metrics, create, edit prefill/save, custom & `+10` add seats, modal delete, delete conflict, search/status filter |
 
 Frontend tests render the real React components with React Testing Library and mock the API
 modules at the network boundary. They do not use a browser automation tool.
@@ -138,11 +134,11 @@ Result:
 
 ```text
 vite v8.4.2 building client environment for production...
-✓ 99 modules transformed.
-dist/index.html                   0.52 kB │ gzip:  0.32 kB
-dist/assets/index-Bs29wZ4N.css   13.08 kB │ gzip:  3.45 kB
-dist/assets/index-H56MPDAb.js   273.32 kB │ gzip: 88.28 kB
-✓ built in 3.15s
+✓ 2744 modules transformed.
+dist/index.html                   0.89 kB │ gzip:   0.49 kB
+dist/assets/index-yD0ppht8.css   38.37 kB │ gzip:   7.19 kB
+dist/assets/index-BUhSFdKr.js   480.66 kB │ gzip: 153.43 kB
+✓ built in 9.87s
 ```
 
 The build output directory `frontend/dist/` is Git-ignored.
@@ -179,22 +175,19 @@ A one-off Python script used the real running application and real PostgreSQL:
 Result:
 
 ```text
-PASS  admin login  [200]
-PASS  create event  [201]
-PASS  register customer  [201]
-PASS  customer login  [200]
-PASS  current user  [200]
-PASS  search finds event  [200]
-PASS  book tickets  [201]
-PASS  price snapshot  [100.00]
-PASS  my bookings  [200]
-PASS  add seats  [200]
-PASS  cancel booking  [200]
-PASS  seats restored once  [15]
-PASS  booking history blocks deletion  [409]
-PASS  event preserved  [200]
-
-14/14 smoke checks passed
+PASS health/db [200]
+PASS register rejects role=ADMIN [422]
+PASS admin login [200]
+PASS create event [201]
+PASS register customer [201]
+PASS customer login [200]
+PASS user blocked from /api/events/admin [403]
+PASS search by venue [200]
+PASS book tickets [201]
+PASS admin metrics report 2 sold / 200.00 [200]
+PASS cancel booking [200]
+PASS booking history blocks deletion [409]
+12/12 live smoke checks passed
 ```
 
 The temporary admin, customer, event, and booking were removed after the run.
