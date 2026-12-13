@@ -1,10 +1,12 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.limits import MAX_AVAILABLE_SEATS
+from app.models.booking import Booking
 from app.models.event import Event
 
 
@@ -14,6 +16,14 @@ class EventNotFoundError(Exception):
 
 class DuplicateEventCodeError(Exception):
     """Raised when an event code is already in use."""
+
+
+class EventHasBookingsError(Exception):
+    """Raised when deletion would destroy booking history."""
+
+
+class SeatLimitExceededError(Exception):
+    """Raised when adding seats would exceed the supported maximum."""
 
 
 def normalize_event_code(code: str) -> str:
@@ -33,16 +43,31 @@ def _upcoming_events_statement(now: datetime) -> Select[tuple[Event]]:
     return select(Event).where(Event.starts_at > now)
 
 
+def get_event(db: Session, event_id: int) -> Event:
+    """Return a single event or raise when it does not exist."""
+    event = db.get(Event, event_id)
+    if event is None:
+        raise EventNotFoundError
+    return event
+
+
 def list_upcoming_events(
     db: Session,
     *,
     now: datetime | None = None,
+    limit: int = 50,
+    offset: int = 0,
 ) -> list[Event]:
     """Return future events ordered by start time with a stable tie-breaker."""
     current_time = now or datetime.now(UTC)
-    statement = _upcoming_events_statement(current_time).order_by(
-        Event.starts_at.asc(),
-        Event.id.asc(),
+    statement = (
+        _upcoming_events_statement(current_time)
+        .order_by(
+            Event.starts_at.asc(),
+            Event.id.asc(),
+        )
+        .limit(limit)
+        .offset(offset)
     )
     return list(db.scalars(statement).all())
 
@@ -53,9 +78,15 @@ def search_events(
     query: str | None = None,
     category: str | None = None,
     venue: str | None = None,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    min_price: Decimal | None = None,
+    max_price: Decimal | None = None,
+    limit: int = 50,
+    offset: int = 0,
     now: datetime | None = None,
 ) -> list[Event]:
-    """Search upcoming events by text and optional category/venue filters."""
+    """Search upcoming events by text, category, venue, date, and price."""
     current_time = now or datetime.now(UTC)
     statement = _upcoming_events_statement(current_time)
 
@@ -79,7 +110,18 @@ def search_events(
     if venue_text:
         statement = statement.where(Event.venue.ilike(_escape_like(venue_text), escape="\\"))
 
-    statement = statement.order_by(Event.starts_at.asc(), Event.id.asc())
+    if date_from is not None:
+        statement = statement.where(Event.starts_at >= date_from)
+    if date_to is not None:
+        statement = statement.where(Event.starts_at <= date_to)
+    if min_price is not None:
+        statement = statement.where(Event.ticket_price >= min_price)
+    if max_price is not None:
+        statement = statement.where(Event.ticket_price <= max_price)
+
+    statement = (
+        statement.order_by(Event.starts_at.asc(), Event.id.asc()).limit(limit).offset(offset)
+    )
     return list(db.scalars(statement).all())
 
 
@@ -157,14 +199,35 @@ def update_event(db: Session, event_id: int, **changes: object) -> Event:
     return event
 
 
-def delete_event(db: Session, event_id: int) -> None:
-    """Delete an event.
+def add_seats(db: Session, event_id: int, seats: int) -> Event:
+    """Increase an event's available seat count atomically."""
+    event = db.scalar(select(Event).where(Event.id == event_id).with_for_update())
+    if event is None:
+        raise EventNotFoundError
+    if event.available_seats > MAX_AVAILABLE_SEATS - seats:
+        raise SeatLimitExceededError
 
-    BR-16 will add a booking-history check here once the bookings table exists.
-    """
+    event.available_seats += seats
+    db.commit()
+    db.refresh(event)
+    return event
+
+
+def delete_event(db: Session, event_id: int) -> None:
+    """Delete an event only when no booking history references it."""
     event = db.get(Event, event_id)
     if event is None:
         raise EventNotFoundError
 
+    booking_count = db.scalar(
+        select(func.count()).select_from(Booking).where(Booking.event_id == event_id)
+    )
+    if booking_count:
+        raise EventHasBookingsError
+
     db.delete(event)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise EventHasBookingsError from exc

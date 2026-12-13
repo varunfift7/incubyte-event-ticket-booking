@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-MAX_AVAILABLE_SEATS = 2_147_483_647
+from app.core.limits import MAX_AVAILABLE_SEATS
 
 
 def _strip_required(value: str, field_name: str) -> str:

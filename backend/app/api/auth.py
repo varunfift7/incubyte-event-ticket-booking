@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_db, get_settings
+from app.api.dependencies import get_current_user, get_db, get_settings
 from app.core.config import Settings
 from app.models.user import User
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
@@ -69,3 +69,16 @@ def login(
 
     token, expires_in = issue_access_token(user, settings)
     return TokenResponse(access_token=token, expires_in=expires_in)
+
+
+@router.get(
+    "/me",
+    response_model=UserResponse,
+    summary="Return the authenticated user",
+    responses={401: {"description": "Authentication required"}},
+)
+def me(
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> User:
+    """Return the account belonging to the supplied bearer token."""
+    return current_user

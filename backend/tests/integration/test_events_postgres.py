@@ -118,7 +118,7 @@ def test_events_migration_creates_expected_schema(postgres_engine) -> None:
 
     with postgres_engine.connect() as connection:
         revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert revision == "0002_create_events"
+    assert revision == "0003_create_bookings"
 
 
 def test_admin_can_create_event(
@@ -504,6 +504,23 @@ def test_admin_can_delete_event(
     assert db_session.get(Event, created["id"]) is None
     listed = auth_client.get("/api/events")
     assert created["id"] not in [event["id"] for event in listed.json()]
+
+
+def test_get_event_returns_the_event_or_404(
+    auth_client: TestClient,
+    admin_headers: dict[str, str],
+) -> None:
+    created = _create_event(auth_client, admin_headers).json()
+
+    response = auth_client.get(f"/api/events/{created['id']}")
+
+    assert response.status_code == 200
+    assert response.json()["id"] == created["id"]
+    assert response.json()["code"] == created["code"]
+
+    missing = auth_client.get("/api/events/999999")
+    assert missing.status_code == 404
+    assert missing.json() == {"detail": "Event not found"}
 
 
 def test_delete_event_requires_admin_and_returns_404_when_missing(
